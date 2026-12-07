@@ -4,22 +4,22 @@ import { GoogleGenAI } from '@google/genai';
 export const GEMINI_DEFAULT_TEXT_MODEL = 'gemini-3.5-flash-lite';
 
 /**
- * Used for one step when the primary text model stays busy (503) or is gone (404) after retries.
- * Kept on the cheapest tier on purpose. 3.1 Flash-Lite is deprecated (shutdown as early as 7 May 2027):
- * set GEMINI_FALLBACK_MODEL to replace it, or to `off`; a fallback that no longer exists is skipped.
+ * Optional second text model (GEMINI_FALLBACK_MODEL) for one step when the primary stays busy (503) or is
+ * gone (404) after retries. Off by default: tested 7 Dec 2026 on a paid key, no cheap Gemini model could stand in.
+ * gemini-3.1-flash-lite answered 503 to 10 of 10 calls (deprecated, capacity cut) and gemini-2.5-flash-lite is
+ * closed to new users (404). Set it when Google ships a new Lite model.
  */
-export const GEMINI_DEFAULT_FALLBACK_TEXT_MODEL = 'gemini-3.1-flash-lite';
+export const GEMINI_DEFAULT_FALLBACK_TEXT_MODEL: string | undefined = undefined;
 
 export function geminiTextModel(): string {
   return process.env.GEMINI_ENRICH_MODEL?.trim() || GEMINI_DEFAULT_TEXT_MODEL;
 }
 
-/** The text models to try in order: the primary, then the fallback unless it is `off` or the same model. */
+/** The text models to try in order: the primary, then GEMINI_FALLBACK_MODEL when set (not `off`, not the primary). */
 export function geminiTextModels(): string[] {
   const primary = geminiTextModel();
-  const raw = process.env.GEMINI_FALLBACK_MODEL?.trim();
-  const fallback = raw === undefined || raw === '' ? GEMINI_DEFAULT_FALLBACK_TEXT_MODEL : raw;
-  if (/^(off|none|0|false)$/i.test(fallback) || fallback === primary) return [primary];
+  const fallback = process.env.GEMINI_FALLBACK_MODEL?.trim() || GEMINI_DEFAULT_FALLBACK_TEXT_MODEL;
+  if (!fallback || /^(off|none|0|false)$/i.test(fallback) || fallback === primary) return [primary];
   return [primary, fallback];
 }
 

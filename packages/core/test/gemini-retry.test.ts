@@ -78,13 +78,13 @@ test('withGeminiRetry: stops retrying after 3 retries and throws the last error'
   delete process.env.GEMINI_RETRY_BASE_MS;
 });
 
-test('geminiTextModels: 3.5 Flash-Lite, then 3.1 Flash-Lite; GEMINI_FALLBACK_MODEL overrides or turns it off', () => {
+test('geminiTextModels: 3.5 Flash-Lite alone by default; GEMINI_FALLBACK_MODEL adds a second model', () => {
   const saved = { a: process.env.GEMINI_FALLBACK_MODEL, b: process.env.GEMINI_ENRICH_MODEL };
   delete process.env.GEMINI_FALLBACK_MODEL;
   delete process.env.GEMINI_ENRICH_MODEL;
+  assert.deepEqual(geminiTextModels(), ['gemini-3.5-flash-lite'], 'no fallback by default');
+  process.env.GEMINI_FALLBACK_MODEL = 'gemini-3.1-flash-lite';
   assert.deepEqual(geminiTextModels(), ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']);
-  process.env.GEMINI_FALLBACK_MODEL = 'gemini-3.6-flash';
-  assert.deepEqual(geminiTextModels(), ['gemini-3.5-flash-lite', 'gemini-3.6-flash']);
   process.env.GEMINI_FALLBACK_MODEL = 'off';
   assert.deepEqual(geminiTextModels(), ['gemini-3.5-flash-lite']);
   process.env.GEMINI_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
@@ -104,8 +104,8 @@ test('compileSpec: two 503s on Flash-Lite are retried and the spec is still writ
   });
 });
 
-test('compileSpec: 3.5 Flash-Lite busy on every try → the step runs on 3.1 Flash-Lite', async () => {
-  await withMock((kind, model) => (kind === 'generate' && model === 'gemini-3.5-flash-lite' ? 503 : undefined), { GEMINI_FALLBACK_MODEL: undefined }, async (mock) => {
+test('compileSpec: with GEMINI_FALLBACK_MODEL set, 3.5 Flash-Lite busy on every try → the step runs on the fallback', async () => {
+  await withMock((kind, model) => (kind === 'generate' && model === 'gemini-3.5-flash-lite' ? 503 : undefined), { GEMINI_FALLBACK_MODEL: 'gemini-3.1-flash-lite' }, async (mock) => {
     const spec = await compile();
     assert.match(spec.markdown, /Add a CSV export button/);
     const models = generateModels(mock);
@@ -117,15 +117,15 @@ test('compileSpec: 3.5 Flash-Lite busy on every try → the step runs on 3.1 Fla
 test('compileSpec: a retired fallback (404) reports the primary\'s 503, not "model not found"', async () => {
   await withMock(
     (kind, model) => (kind !== 'generate' ? undefined : model === 'gemini-3.5-flash-lite' ? 503 : 404),
-    { GEMINI_FALLBACK_MODEL: undefined },
+    { GEMINI_FALLBACK_MODEL: 'gemini-3.1-flash-lite' },
     async () => {
       await assert.rejects(compile(), (err: Error) => /high demand/i.test(err.message) && !/not found/i.test(err.message));
     }
   );
 });
 
-test('compileSpec: GEMINI_FALLBACK_MODEL=off fails after the retries, without a second model', async () => {
-  await withMock((kind) => (kind === 'generate' ? 503 : undefined), { GEMINI_FALLBACK_MODEL: 'off' }, async (mock) => {
+test('compileSpec: by default a still-busy Flash-Lite fails after the retries, without a second model', async () => {
+  await withMock((kind) => (kind === 'generate' ? 503 : undefined), { GEMINI_FALLBACK_MODEL: undefined }, async (mock) => {
     await assert.rejects(compile(), /high demand/i);
     assert.deepEqual([...new Set(generateModels(mock))], ['gemini-3.5-flash-lite']);
   });
