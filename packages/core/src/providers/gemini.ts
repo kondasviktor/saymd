@@ -1,7 +1,7 @@
 import type { GoogleGenAI } from '@google/genai';
 
 import { loadAudio } from './audio-input.js';
-import { geminiClient, geminiTextModel } from './gemini-client.js';
+import { geminiClient, geminiTextModel, withGeminiRetry } from './gemini-client.js';
 import type { TranscribeOptions, Transcript, TranscriptionProvider } from './types.js';
 
 const DEFAULT_MODEL = 'gemini-3.5-transcribe';
@@ -54,10 +54,12 @@ async function uploadAudio(client: GoogleGenAI, opts: TranscribeOptions) {
   const { buffer, filename } = await loadAudio(opts);
   const mimeType = opts.mimeType;
   const blob = new Blob([buffer], { type: mimeType });
-  const uploaded = await client.files.upload({
-    file: blob,
-    config: { mimeType, displayName: filename },
-  });
+  const uploaded = await withGeminiRetry(() =>
+    client.files.upload({
+      file: blob,
+      config: { mimeType, displayName: filename },
+    })
+  );
   if (!uploaded.uri || !uploaded.name) throw new Error('File upload failed.');
   return { uri: uploaded.uri, mimeType: uploaded.mimeType ?? mimeType, name: uploaded.name };
 }
@@ -79,16 +81,18 @@ async function transcribeWithInteractions(
   lang?: string,
   vocabulary?: string[]
 ): Promise<string> {
-  const interaction = await client.interactions.create({
-    model,
-    input: [{ type: 'audio', uri: audio.uri, mime_type: audio.mimeType }],
-    generation_config: {
-      transcription_config: {
-        ...(lang && lang !== 'auto' ? { language_codes: [lang] } : {}),
-        custom_vocabulary: transcribeVocabulary(vocabulary),
+  const interaction = await withGeminiRetry(() =>
+    client.interactions.create({
+      model,
+      input: [{ type: 'audio', uri: audio.uri, mime_type: audio.mimeType }],
+      generation_config: {
+        transcription_config: {
+          ...(lang && lang !== 'auto' ? { language_codes: [lang] } : {}),
+          custom_vocabulary: transcribeVocabulary(vocabulary),
+        },
       },
-    },
-  });
+    })
+  );
   const text = interaction.output_text?.trim();
   if (!text) throw new Error('Gemini returned no transcription text.');
   return text;
@@ -113,7 +117,7 @@ async function transcribeUploaded(
     opts.lang && opts.lang !== 'auto'
       ? `The spoken language is ${languageName(opts.lang)} (${opts.lang}). Transcribe in that language.`
       : 'Detect the spoken language automatically and transcribe in that language.';
-  const response = await client.models.generateContent({
+  const response = await withGeminiRetry(() => client.models.generateContent({
     model,
     contents: [
       {
@@ -130,7 +134,7 @@ Keep tech terms like OAuth, Next.js, App Router, session cookie in their usual E
       },
     ],
     config: { temperature: 0.2 },
-  });
+  }));
   return {
     text: extractTranscriptionText(
       response as {

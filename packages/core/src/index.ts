@@ -7,7 +7,17 @@ export * from './types.js';
 export * from './providers/index.js';
 export type { TranscribeOptions } from './providers/types.js';
 export { isDedicatedTranscribeModel, transcribeVocabulary } from './providers/gemini.js';
-export { GEMINI_DEFAULT_TEXT_MODEL, geminiClient, geminiTextModel } from './providers/gemini-client.js';
+export {
+  GEMINI_DEFAULT_FALLBACK_TEXT_MODEL,
+  GEMINI_DEFAULT_TEXT_MODEL,
+  geminiClient,
+  geminiTextModel,
+  geminiTextModels,
+  isGeminiModelUnavailable,
+  isRetryableGeminiError,
+  withGeminiRetry,
+  withGeminiTextFallback,
+} from './providers/gemini-client.js';
 export { OPENAI_STT_MODELS } from './providers/openai.js';
 export { GROQ_STT_MODELS } from './providers/groq.js';
 export { OPENROUTER_STT_MODELS, openrouterAudioFormat } from './providers/openrouter.js';

@@ -33,6 +33,11 @@ export async function startGeminiMock(opts: {
   /** Transcript the Interactions API returns; a function is read on every request. */
   transcript: string | (() => string);
   reply: (model: string, prompt: string) => string;
+  /**
+   * Make a call fail: return an HTTP status (e.g. 503 "high demand", 404 unknown model) or undefined to answer
+   * normally. `kind` is 'generate' (with the model), 'interactions' or 'upload'.
+   */
+  fail?: (kind: 'generate' | 'interactions' | 'upload', model?: string) => number | undefined;
 }): Promise<GeminiMock> {
   const requests: MockRequest[] = [];
   let base = '';
@@ -50,6 +55,20 @@ export async function startGeminiMock(opts: {
     }
     requests.push({ method: req.method ?? '', path, apiKey: req.headers['x-goog-api-key'] as string | undefined, body, json });
     res.setHeader('Content-Type', 'application/json');
+
+    const gen = path.match(/^\/v1beta\/models\/([^:]+):generateContent$/);
+    const kind =
+      req.method === 'POST' && gen ? 'generate' : req.method === 'POST' && path === '/v1beta/interactions' ? 'interactions' : req.method === 'POST' && path === '/upload/v1beta/files' ? 'upload' : undefined;
+    const failStatus = kind ? opts.fail?.(kind, gen?.[1]) : undefined;
+    if (failStatus) {
+      res.statusCode = failStatus;
+      const message =
+        failStatus === 503
+          ? 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.'
+          : `models/${gen?.[1]} is not found for API version v1beta`;
+      res.end(JSON.stringify({ error: { code: failStatus, message, status: failStatus === 503 ? 'UNAVAILABLE' : 'NOT_FOUND' } }));
+      return;
+    }
 
     if (req.method === 'POST' && path === '/upload/v1beta/files') {
       const id = ++files;
@@ -92,7 +111,6 @@ export async function startGeminiMock(opts: {
       );
       return;
     }
-    const gen = path.match(/^\/v1beta\/models\/([^:]+):generateContent$/);
     if (req.method === 'POST' && gen) {
       const contents = (json?.contents ?? []) as Array<{ parts?: Array<{ text?: string }> }>;
       const prompt = contents.flatMap((c) => c.parts ?? []).map((p) => p.text ?? '').join('\n');

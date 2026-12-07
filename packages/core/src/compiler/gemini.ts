@@ -1,18 +1,21 @@
 import type { GoogleGenAI } from '@google/genai';
 
-import { geminiClient, geminiTextModel } from '../providers/gemini-client.js';
+import { geminiClient, withGeminiTextFallback } from '../providers/gemini-client.js';
 
 import { structureSchemaHint } from '../templates.js';
 import { sectionsSchema } from '../types.js';
 import { freeCompilerRules, freeCompilerReminder } from './rules.js';
 import type { PromptCompiler, StructureOptions } from './types.js';
 
+/** One JSON call on the text model: retried when Gemini is busy, then on the fallback model (gemini-client.ts). */
 async function generateJson(client: GoogleGenAI, prompt: string): Promise<string> {
-  const response = await client.models.generateContent({
-    model: geminiTextModel(),
-    contents: prompt,
-    config: { responseMimeType: 'application/json', temperature: 0.2 },
-  });
+  const { result: response } = await withGeminiTextFallback((model) =>
+    client.models.generateContent({
+      model,
+      contents: prompt,
+      config: { responseMimeType: 'application/json', temperature: 0.2 },
+    })
+  );
   const text = response.text?.trim();
   if (!text) throw new Error('Empty JSON from Gemini.');
   return text;
