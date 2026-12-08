@@ -46,7 +46,9 @@ test('OpenRouter: transcription request, actual cost, and structuring on the sam
     assert.equal(t.estimatedCostUsd, 0.00812, 'the cost OpenRouter reports, not an estimate');
     const stt = seen[0];
     assert.equal(stt.auth, 'Bearer sk-or-test');
-    assert.deepEqual({ ...stt.json, input_audio: { ...stt.json.input_audio, data: Buffer.from(stt.json.input_audio.data, 'base64').toString() } }, {
+    const { keyterms, ...sttJson } = stt.json;
+    assert.equal(keyterms[0], 'saymd', 'recognition hints (tested separately below)');
+    assert.deepEqual({ ...sttJson, input_audio: { ...sttJson.input_audio, data: Buffer.from(sttJson.input_audio.data, 'base64').toString() } }, {
       model: 'openai/gpt-4o-mini-transcribe',
       input_audio: { data: 'OggS voice', format: 'ogg' },
       language: 'hu',
@@ -75,4 +77,37 @@ test('openrouterAudioFormat: Telegram .oga and Opus are ogg; m4a, mp3, wav by ex
   assert.equal(openrouterAudioFormat('Walk memo.m4a', 'audio/mp4'), 'm4a');
   assert.equal(openrouterAudioFormat('audio', 'audio/mpeg'), 'mp3');
   assert.equal(openrouterAudioFormat('x', 'audio/x-wav'), 'wav');
+});
+
+test('OpenRouter: sends up to 100 keyterms (user terms first); a model that refuses them gets the request again without', async () => {
+  const seen: Array<Record<string, any>> = [];
+  const server = createServer(async (req, res) => {
+    const json = await body(req);
+    seen.push(json);
+    res.setHeader('Content-Type', 'application/json');
+    if (json.keyterms && String(json.model).includes('whisper')) {
+      res.statusCode = 400;
+      return res.end(JSON.stringify({ error: { message: 'The selected model does not support keyterms. Remove the field or choose a model whose provider supports it.' } }));
+    }
+    return res.end(JSON.stringify({ text: 'Holnap a MacBook Pro-n teszteljük.' }));
+  });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
+  process.env.OPENROUTER_BASE_URL = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1`;
+  try {
+    const audio = { data: Buffer.from('m4a'), filename: 'note.m4a', mimeType: 'audio/mp4' };
+    await transcribeAudio({ provider: 'openrouter', apiKey: 'sk-or-test', model: 'elevenlabs/scribe-v2', audio, lang: 'hu', vocabulary: ['Kubak'] });
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].keyterms.length, 100, 'capped: ElevenLabs bills more above 100 terms');
+    assert.deepEqual(seen[0].keyterms.slice(0, 2), ['saymd', 'Kubak']);
+    assert.ok(seen[0].keyterms.includes('MacBook Pro'));
+
+    seen.length = 0;
+    const t = await transcribeAudio({ provider: 'openrouter', apiKey: 'sk-or-test', model: 'openai/whisper-large-v3-turbo', audio, lang: 'hu' });
+    assert.equal(t.raw, 'Holnap a MacBook Pro-n teszteljük.');
+    assert.equal(seen.length, 2);
+    assert.ok(seen[0].keyterms && !('keyterms' in seen[1]), 'second request without keyterms');
+  } finally {
+    delete process.env.OPENROUTER_BASE_URL;
+    await new Promise((r) => server.close(r));
+  }
 });

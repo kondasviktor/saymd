@@ -1,6 +1,9 @@
 import { loadAudio } from './audio-input.js';
 import { trimSlash } from './openai-compatible.js';
 import type { TranscribeOptions, Transcript, TranscriptionProvider } from './types.js';
+import { transcribeVocabulary } from './gemini.js';
+
+const OPENROUTER_MAX_KEYTERMS = 100;
 
 export function openrouterBaseUrl(): string {
   return process.env.OPENROUTER_BASE_URL?.trim() || 'https://openrouter.ai/api/v1';
@@ -86,15 +89,25 @@ export const openrouterProvider: TranscriptionProvider = {
     const { buffer, filename } = await loadAudio(opts);
     const model = opts.model?.trim() || defaultModel();
     const lang = opts.lang && opts.lang !== 'auto' ? opts.lang.slice(0, 2).toLowerCase() : undefined;
-    const res = await apiFetch(apiKey, '/audio/transcriptions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model,
-        input_audio: { data: Buffer.from(buffer).toString('base64'), format: openrouterAudioFormat(filename, opts.mimeType) },
-        ...openrouterProviderPrefs(),
-        ...(lang ? { language: lang } : {}),
-      }),
+    const keyterms = transcribeVocabulary(opts.vocabulary).slice(0, OPENROUTER_MAX_KEYTERMS);
+    const send = (withTerms: boolean) =>
+      apiFetch(apiKey, '/audio/transcriptions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model,
+          input_audio: { data: Buffer.from(buffer).toString('base64'), format: openrouterAudioFormat(filename, opts.mimeType) },
+          ...openrouterProviderPrefs(),
+          ...(lang ? { language: lang } : {}),
+          // Recognition hints (8 Dec 2026: ElevenLabs via OpenRouter heard "MacBook Pro" as "Madbook Room"; keyterms
+          // fixed it, `prompt` did nothing). ElevenLabs bills +23% for 1-100 terms and +59% above 100: at most 100.
+          ...(withTerms ? { keyterms } : {}),
+        }),
+      });
+    // Whisper models refuse keyterms (400 "does not support keyterms"): send the same request without them.
+    const res = await send(true).catch((err: Error) => {
+      if (/keyterms/i.test(err.message) && /\(400\)/.test(err.message)) return send(false);
+      throw err;
     });
     const data = (await res.json()) as { text?: string; language?: string; usage?: { seconds?: number; cost?: number } };
     if (!data.text?.trim()) throw new Error('OpenRouter returned no transcription text.');
