@@ -1,18 +1,21 @@
-import { GoogleGenAI } from '@google/genai';
+import type { GoogleGenAI } from '@google/genai';
+
+import { geminiClient, withGeminiTextFallback } from '../providers/gemini-client.js';
 
 import { structureSchemaHint } from '../templates.js';
 import { sectionsSchema } from '../types.js';
 import { freeCompilerRules, freeCompilerReminder } from './rules.js';
 import type { PromptCompiler, StructureOptions } from './types.js';
 
-const ENRICH_MODEL = process.env.GEMINI_ENRICH_MODEL ?? 'gemini-3.5-flash-lite';
-
+/** One JSON call on the text model: retried when Gemini is busy, then on the fallback model (gemini-client.ts). */
 async function generateJson(client: GoogleGenAI, prompt: string): Promise<string> {
-  const response = await client.models.generateContent({
-    model: ENRICH_MODEL,
-    contents: prompt,
-    config: { responseMimeType: 'application/json', temperature: 0.2 },
-  });
+  const { result: response } = await withGeminiTextFallback((model) =>
+    client.models.generateContent({
+      model,
+      contents: prompt,
+      config: { responseMimeType: 'application/json', temperature: 0.2 },
+    })
+  );
   const text = response.text?.trim();
   if (!text) throw new Error('Empty JSON from Gemini.');
   return text;
@@ -71,8 +74,12 @@ ${structureSchemaHint(opts.template)}`;
 export const geminiCompiler: PromptCompiler = {
   id: 'gemini',
 
+  async generateJson(apiKey: string, prompt: string) {
+    return generateJson(geminiClient(apiKey), prompt);
+  },
+
   async structureTranscript(opts: StructureOptions) {
-    const client = new GoogleGenAI({ apiKey: opts.apiKey });
+    const client = geminiClient(opts.apiKey);
     const rawJson = await generateJson(client, buildPrompt(opts));
     return parseStructureJson(rawJson, client);
   },
