@@ -21,6 +21,7 @@ import { printHelp, printNextAfterSetup, printStartHere } from './help.js';
 import { runInboxSync, runProjectAdd, runProjectRemove } from './cloud.js';
 import { cliVersion, MCP_CLIENTS, printMcpConfig } from './mcp-config.js';
 import { resolveUserPath } from './paths.js';
+import { keepSpecHeader } from './continue-header.js';
 import { runConfigSet, runConfigShow, runSetup } from './setup.js';
 import { isSttProviderId, loadConfig, resolveProLlm, resolveSttApiKey, resolveProvider, sttKeyEnvName } from './config.js';
 import type { CliOptions, SaymdResult, TemplateId } from './types.js';
@@ -359,12 +360,13 @@ async function main(): Promise<void> {
       template: inferred,
     });
     if (!merged) return;
+    const output = keepSpecHeader(existingMd, merged);
     if (parsed.dryRun) {
-      console.log(merged);
+      console.log(output);
       return;
     }
     await copyFile(target, target + '.bak').catch(() => undefined);
-    await writeFile(target, merged, 'utf8');
+    await writeFile(target, output, 'utf8');
     printCostLine(fresh);
     console.log(`Updated ${parsed.continue}`);
     return;
