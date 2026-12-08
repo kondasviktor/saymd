@@ -1,6 +1,6 @@
 {
   "name": "@saymd/core",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0",
   "description": "The saymd pipeline: speech-to-text providers, transcript structuring and spec Markdown. Shared by the saymd CLI and Pro Cloud.",
   "license": "MIT",
   "type": "module",

@@ -1,7 +1,7 @@
 {
   "name": "saymd",
   "mcpName": "io.github.kondasviktor/saymd",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0",
   "description": "Voice inbox for your repo — voice notes become repo-grounded specs and task queues for any coding agent.",
   "license": "MIT",
   "type": "module",
@@ -20,7 +20,7 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@saymd/core": "1.0.0-rc.1",
+    "@saymd/core": "1.0.0",
     "@google/genai": "^2.31.0",
     "zod": "^4.6.7"
   },
