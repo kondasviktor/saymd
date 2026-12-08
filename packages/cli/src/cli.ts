@@ -149,6 +149,11 @@ function parseArgs(argv: string[]): ParsedArgs {
         printHelp();
         process.exit(0);
         break;
+      case '-v':
+      case '--version':
+        console.log(cliVersion());
+        process.exit(0);
+        break;
       default:
         console.error(`Unknown argument: ${a}`);
         printHelp();

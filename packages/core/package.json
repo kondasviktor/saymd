@@ -1,6 +1,6 @@
 {
   "name": "@saymd/core",
-  "version": "0.2.0",
+  "version": "1.0.0-rc.1",
   "description": "The saymd pipeline: speech-to-text providers, transcript structuring and spec Markdown. Shared by the saymd CLI and Pro Cloud.",
   "license": "MIT",
   "type": "module",
@@ -40,5 +40,8 @@
     "url": "git+https://github.com/kondasviktor/saymd.git",
     "directory": "packages/core"
   },
-  "homepage": "https://saymd.app"
+  "homepage": "https://saymd.app",
+  "publishConfig": {
+    "access": "public"
+  }
 }

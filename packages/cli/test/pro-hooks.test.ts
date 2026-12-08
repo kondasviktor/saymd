@@ -69,7 +69,7 @@ test('--help lists the Pro --split and --ground flags', () => {
 
 test('mcpConfig pins the exact CLI version for every agent', async () => {
   const { mcpConfig, MCP_CLIENTS, cliVersion } = await import('../src/mcp-config.js');
-  assert.match(cliVersion(), /^\d+\.\d+\.\d+$/);
+  assert.match(cliVersion(), /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/, 'semver, release candidates included');
   assert.match(mcpConfig('claude', '9.9.9'), /claude mcp add --scope project saymd -- npx -y saymd@9\.9\.9 mcp/);
   const cursor = JSON.parse(mcpConfig('cursor', '9.9.9').split('\n').slice(1).join('\n'));
   assert.deepEqual(cursor, { mcpServers: { saymd: { command: 'npx', args: ['-y', 'saymd@9.9.9', 'mcp'] } } });
