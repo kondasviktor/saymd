@@ -7,6 +7,7 @@ export * from './types.js';
 export * from './providers/index.js';
 export type { TranscribeOptions } from './providers/types.js';
 export { isDedicatedTranscribeModel, transcribeVocabulary } from './providers/gemini.js';
+export { BUILTIN_VOCABULARY } from './vocabulary.js';
 export {
   GEMINI_DEFAULT_FALLBACK_TEXT_MODEL,
   GEMINI_DEFAULT_TEXT_MODEL,

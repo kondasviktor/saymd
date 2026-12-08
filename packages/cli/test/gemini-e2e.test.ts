@@ -75,10 +75,19 @@ test('isDedicatedTranscribeModel picks the Interactions API only for transcribe 
   assert.ok(!isDedicatedTranscribeModel('gemini-3.5-flash-lite'));
 });
 
-test('transcribeVocabulary always biases towards saymd, dedupes and caps at 1000', () => {
-  assert.deepEqual(transcribeVocabulary(), ['saymd']);
-  assert.deepEqual(transcribeVocabulary(['Prisma', ' Prisma ', 'saymd', '']), ['saymd', 'Prisma']);
-  assert.equal(transcribeVocabulary(Array.from({ length: 1200 }, (_, i) => `t${i}`)).length, 1000);
+test('transcribeVocabulary: saymd, then the user\'s terms, then the built-in tech list; dedupes and caps at 1000', () => {
+  const v = transcribeVocabulary();
+  assert.equal(v[0], 'saymd');
+  assert.ok(v.includes('MacBook') && v.includes('MacBook Pro') && v.includes('GitHub'), 'built-in list (8 Dec: "MacBook" heard as "Kubak")');
+  const user = transcribeVocabulary(['Prisma', ' Prisma ', 'saymd', '', 'Kubak', 'macbook']);
+  assert.deepEqual(user.slice(0, 4), ['saymd', 'Prisma', 'Kubak', 'macbook'], "the user's terms first, in their spelling");
+  assert.equal(user.filter((t) => t.toLowerCase() === 'macbook').length, 1, 'case-insensitive dedupe');
+  const many = transcribeVocabulary(Array.from({ length: 1200 }, (_, i) => `t${i}`));
+  assert.equal(many.length, 1000);
+  assert.equal(many[999], 't998', "the user's terms are never cut for the built-in list");
+  process.env.SAYMD_BUILTIN_VOCABULARY = 'off';
+  assert.deepEqual(transcribeVocabulary(['Prisma']), ['saymd', 'Prisma']);
+  delete process.env.SAYMD_BUILTIN_VOCABULARY;
 });
 
 test('Free Gemini: Files API upload → Interactions transcribe → Flash-Lite JSON structuring', { skip }, async () => {
@@ -109,7 +118,7 @@ test('Free Gemini: Files API upload → Interactions transcribe → Flash-Lite J
   assert.equal(interaction.input[0].mime_type, 'audio/wav');
   assert.deepEqual(interaction.generation_config.transcription_config, {
     language_codes: ['hu'],
-    custom_vocabulary: ['saymd'],
+    custom_vocabulary: transcribeVocabulary(),
   });
 
   const structure = mock.requests[4].json as {

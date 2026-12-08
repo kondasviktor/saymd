@@ -137,7 +137,7 @@ saymd --provider openrouter --model openai/gpt-transcribe --file memo.m4a   # on
 saymd --provider deepgram --file meeting.wav
 ```
 
-Model overrides also work through env vars: `GROQ_TRANSCRIBE_MODEL`, `GEMINI_TRANSCRIBE_MODEL`, `OPENAI_TRANSCRIBE_MODEL`, `DEEPGRAM_TRANSCRIBE_MODEL`, `ELEVENLABS_TRANSCRIBE_MODEL`. `GROQ_STRUCTURE_MODEL` and `GEMINI_ENRICH_MODEL` change the structuring model for Groq and Gemini. When Gemini is busy (503 "high demand") or rate-limited, saymd retries each step up to 3 times with a short backoff; `GEMINI_FALLBACK_MODEL` names a second Gemini model for the structuring step when the first is still busy (none by default). `GROQ_BASE_URL`, `GEMINI_BASE_URL` and `OPENAI_BASE_URL` point a provider at a gateway.
+Model overrides also work through env vars: `GROQ_TRANSCRIBE_MODEL`, `GEMINI_TRANSCRIBE_MODEL`, `OPENAI_TRANSCRIBE_MODEL`, `DEEPGRAM_TRANSCRIBE_MODEL`, `ELEVENLABS_TRANSCRIBE_MODEL`. `GROQ_STRUCTURE_MODEL` and `GEMINI_ENRICH_MODEL` change the structuring model for Groq and Gemini. When Gemini is busy (503 "high demand") or rate-limited, saymd retries each step up to 3 times with a short backoff; `GEMINI_FALLBACK_MODEL` names a second Gemini model for the structuring step when the first is still busy (none by default). Gemini transcription is biased towards about 180 common developer terms (MacBook, GitHub, Next.js, Supabase, OAuth…) so English names survive inside other languages; Pro vocabulary terms come first, and `SAYMD_BUILTIN_VOCABULARY=off` turns the built-in list off. `GROQ_BASE_URL`, `GEMINI_BASE_URL` and `OPENAI_BASE_URL` point a provider at a gateway.
 
 Keys live in `~/.saymd/config.json` (mode **0600**) or environment variables:
 

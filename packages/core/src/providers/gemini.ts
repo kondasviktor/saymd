@@ -3,6 +3,7 @@ import type { GoogleGenAI } from '@google/genai';
 import { loadAudio } from './audio-input.js';
 import { geminiClient, geminiTextModel, withGeminiRetry } from './gemini-client.js';
 import type { TranscribeOptions, Transcript, TranscriptionProvider } from './types.js';
+import { BUILTIN_VOCABULARY } from '../vocabulary.js';
 
 const DEFAULT_MODEL = 'gemini-3.5-transcribe';
 function defaultModel(): string {
@@ -69,9 +70,22 @@ export function isDedicatedTranscribeModel(model: string): boolean {
   return /(^|\/)gemini-[\d.]+-transcribe(?!-live)/.test(model);
 }
 
-/** Terms to bias recognition towards: the product name plus Pro vocabulary. Max 1,000. */
+/**
+ * Terms to bias recognition towards: the product name, the user's Pro vocabulary, then the built-in tech list
+ * (SAYMD_BUILTIN_VOCABULARY=off leaves it out). Duplicates are dropped case-insensitively, keeping the
+ * user's spelling. Max 1,000; the user's terms come first so they are never cut.
+ */
 export function transcribeVocabulary(vocabulary?: string[]): string[] {
-  return [...new Set(['saymd', ...(vocabulary ?? [])].map((t) => t.trim()).filter(Boolean))].slice(0, 1000);
+  const builtin = /^(off|0|false|none)$/i.test(process.env.SAYMD_BUILTIN_VOCABULARY?.trim() ?? '') ? [] : BUILTIN_VOCABULARY;
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of ['saymd', ...(vocabulary ?? []), ...builtin]) {
+    const t = raw.trim();
+    if (!t || seen.has(t.toLowerCase())) continue;
+    seen.add(t.toLowerCase());
+    out.push(t);
+  }
+  return out.slice(0, 1000);
 }
 
 async function transcribeWithInteractions(
