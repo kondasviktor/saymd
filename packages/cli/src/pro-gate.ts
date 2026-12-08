@@ -166,13 +166,8 @@ export async function activateLicense(rawKey: string): Promise<void> {
   }
   await saveLicense(license as SaymdLicense);
   const verNote = proVersion ? ` · Pro ${proVersion}` : '';
-  const lifetime = license.plan === 'local' || license.plan === 'founding';
-  const until = lifetime ? 'for life' : `until ${day(license.validUntil)}`;
-  const updates = license.updatesUntil
-    ? ` · updates until ${day(license.updatesUntil)}`
-    : license.plan === 'founding'
-      ? ' · lifetime updates'
-      : '';
+  const until = license.plan === 'local' ? 'for life' : `until ${day(license.validUntil)}`;
+  const updates = license.updatesUntil ? ` · updates until ${day(license.updatesUntil)}` : '';
   console.log(`Activated Pro (${license.plan}) ${until}${verNote}${updates}.`);
   if (activation?.latestVersion && activation.proVersion && activation.latestVersion !== activation.proVersion && activation.updatesUntil) {
     console.log(

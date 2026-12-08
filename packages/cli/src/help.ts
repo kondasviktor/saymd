@@ -75,7 +75,7 @@ You pay the speech-to-text provider on your own account.
 Pro Local — your own key, on this machine
 ─────────────────────────────────────────
   saymd activate <code>
-      unlock Pro (the code is in your purchase email)
+      unlock Pro (the code is shown on the page after checkout)
 
   saymd --split --ground --file walk.m4a
       one long memo → ordered task files in .ai/tasks/ (01-db.md, 02-api.md …)
@@ -127,10 +127,11 @@ Quick start: saymd setup && saymd doctor && saymd -o .ai/prompt.md --template fe
 
 Usage
   saymd [--file audio] [options]
-  saymd setup | doctor | help | config
+  saymd setup | doctor | help | config | --version
   saymd config set provider <groq|gemini|openai|deepgram|elevenlabs|openrouter>
   saymd config set model <model-id|default>
   saymd activate <activation-code>   # downloads Pro into ~/.saymd automatically
+  saymd mcp [--root dir] [--check]   # Pro: MCP server for agents (stdio)
   saymd mcp config [claude|cursor|codex|antigravity|vscode]   # agent settings for the MCP server
 
 Free options

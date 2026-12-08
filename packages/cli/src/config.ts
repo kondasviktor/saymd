@@ -29,7 +29,7 @@ export interface SaymdState {
 
 export interface SaymdLicense {
   email: string;
-  plan: 'local' | 'founding' | 'cloud_monthly' | 'cloud_annual' | 'annual' | 'monthly';
+  plan: 'local' | 'cloud_monthly' | 'cloud_annual' | 'annual' | 'monthly';
   validUntil: string;
   key: string;
   signature: string;
