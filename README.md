@@ -34,6 +34,13 @@ npx saymd@1.0.0 -o .ai/prompt.md --template feature --seconds 30
 
 `doctor` checks ffmpeg, microphone, provider, and API key before your first run.
 
+**Install once** so the `saymd` command works everywhere, including the Claude Code plugin and the Pro commands:
+
+```bash
+npm install -g saymd@1.0.0
+saymd setup
+```
+
 ![saymd --file demo](./assets/demo.gif)
 
 ## Install in Cursor / Claude / Codex / Grok / Antigravity
@@ -43,7 +50,7 @@ This repo is the plugin package (shared skill + slash commands). The Free CLI st
 | Agent | Install |
 |-------|---------|
 | **Cursor** | Clone or add this repo as a plugin; local: symlink into `~/.cursor/plugins/local/saymd`. Manifest: `.cursor-plugin/plugin.json` |
-| **Claude Code** | `claude plugin marketplace add kondasviktor/saymd` then install **saymd**. Or submit/install from the community catalog after approval. |
+| **Claude Code** | `claude plugin marketplace add kondasviktor/saymd` then install **saymd**. The Claude plugin directory gets the `claude-plugin/` folder (Markdown and JSON only, runs an installed `saymd`), built by `node scripts/build-claude-plugin.js`. |
 | **Codex** | Listed in the [OpenAI Plugins Directory](https://chatgpt.com/plugins/plugins_6aa7de5bf4f48191b8eb88fcf33e2f24) (ChatGPT + Codex). Manifest: `.codex-plugin/plugin.json` |
 | **Grok Build** | DIY: `grok plugin marketplace add kondasviktor/saymd` then install **saymd**. Official catalog PR pending ([xai-org/plugin-marketplace](https://github.com/xai-org/plugin-marketplace)). Manifest: `.grok-plugin/plugin.json` |
 | **Antigravity CLI** (`agy`) | `agy plugin install https://github.com/kondasviktor/saymd` (root `plugin.json` + `skills/`). |
