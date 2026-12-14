@@ -99,11 +99,11 @@ This plugin makes no network calls of its own. saymd sends data only as follows:
   days; repo maps until you delete them or the project; license records as business records. Audio is never
   stored. Nothing is used to train models.
 
-Privacy policy: https://saymd.app/privacy.html
+The full privacy policy is linked from this plugin's directory listing.
 
 License: MIT
 `;
-  const badReadme = files['README.md'].split('\n').filter((l) => /\binstall|download|get it|github|\bnpm\b|\bnpx\b|\$[A-Z_{]|\.json\b|`saymd [a-z]|\bCLI\b|command-line|machine|repository|\brun\b/i.test(l));
+  const badReadme = files['README.md'].split('\n').filter((l) => /\binstall|download|get it|github|\bnpm\b|\bnpx\b|\$[A-Z_{]|\.json\b|`saymd [a-z]|\bCLI\b|command-line|machine|repository|\brun\b|https?:|www\.|\b[\w-]+\.(app|com|io|dev|org|net)\b/i.test(l));
   if (badReadme.length) throw new Error(`install, download or settings-file text left in the Claude plugin README:\n${badReadme.join('\n')}`);
   return files;
 }

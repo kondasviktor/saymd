@@ -22,6 +22,6 @@ This plugin makes no network calls of its own. saymd sends data only as follows:
   days; repo maps until you delete them or the project; license records as business records. Audio is never
   stored. Nothing is used to train models.
 
-Privacy policy: https://saymd.app/privacy.html
+The full privacy policy is linked from this plugin's directory listing.
 
 License: MIT
