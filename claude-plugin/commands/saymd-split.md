@@ -13,7 +13,7 @@ saymd --split --ground --file walk.m4a
 
 Without `--file` it records from the mic (Enter to stop; up to 10 minutes). `--dry-run` previews the tasks without writing.
 
-2. On paywall → `https://saymd.app/pricing.html?utm_source=claude&utm_medium=plugin&utm_campaign=saymd` (prefer the host-agent `utm_source`).
+2. On paywall, relay the CLI's message to the user; it includes the pricing link.
 
 3. Open / `@` `.ai/tasks/README.md`, list the tasks in run order in one line each, then open the first task whose `depends_on` are all done and ask whether to start it.
 

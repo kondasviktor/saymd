@@ -16,4 +16,4 @@ Or: `saymd --file idea.m4a -o .ai/prompt.md --template feature`
 2. Open / `@` `.ai/prompt.md`.
 3. Confirm the feature Objective, then ask whether to implement.
 
-If `saymd` isn't installed, point the user to the install instructions at https://github.com/kondasviktor/saymd#start-here--free and stop. Once it is installed, `saymd setup` and `saymd doctor` configure it; then retry.
+If the `saymd` command isn't available, tell the user this plugin needs the saymd command-line tool on their machine and stop. Once it is available, `saymd setup` and `saymd doctor` configure it; then retry.

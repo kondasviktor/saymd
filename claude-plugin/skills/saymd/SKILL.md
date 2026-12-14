@@ -7,7 +7,7 @@ description: Voice inbox for the repo. Turn spoken ideas, audio files or Telegra
 
 Voice note → structured Markdown spec or ordered task files in this repo → implement them here.
 
-Run the local Free MIT CLI (`saymd`, installed by the user). On Free and Pro Local, audio goes only to the speech-to-text provider the user configured (**BYOK**; Groq has a free tier with no card). Never transcribe inside the agent.
+Run the local Free MIT CLI (`saymd`, on the user's machine). On Free and Pro Local, audio goes only to the speech-to-text provider the user configured (**BYOK**; Groq has a free tier with no card). Never transcribe inside the agent.
 
 ## When to use
 
@@ -19,7 +19,7 @@ Run the local Free MIT CLI (`saymd`, installed by the user). On Free and Pro Loc
 
 ## Native loop (required)
 
-1. **Ensure the CLI**: If `saymd` isn't installed, point the user to the install instructions at https://github.com/kondasviktor/saymd#start-here--free and stop. Once it is installed, `saymd setup` and `saymd doctor` configure it; then retry.
+1. **Ensure the CLI**: If the `saymd` command isn't available, tell the user this plugin needs the saymd command-line tool on their machine and stop. Once it is available, `saymd setup` and `saymd doctor` configure it; then retry.
 2. **Get the voice work into the repo**:
    - record or use a file: `saymd -o .ai/prompt.md` (mic, Enter to stop) or `--file idea.m4a`;
    - Pro, long memo: `saymd --split --ground --file walk.m4a` writes `.ai/tasks/01-….md`, `02-….md` … plus `.ai/tasks/README.md` with the run order;
@@ -27,7 +27,7 @@ Run the local Free MIT CLI (`saymd`, installed by the user). On Free and Pro Loc
 3. **Load it**: open / `@` `.ai/prompt.md`, the new `.ai/inbox/*.md` file, or the first `todo` task whose `depends_on` are all `done`.
 4. **Offer to implement**: say what the spec or task asks for in one sentence and ask whether to start.
 
-When saymd is installed, run it and read the file it wrote; only printing commands fails the skill.
+When saymd is available, run it and read the file it wrote; only printing commands fails the skill.
 
 ## Task queue (Pro)
 
@@ -48,11 +48,7 @@ When saymd is installed, run it and read the file it wrote; only printing comman
 | `/saymd-review` | `saymd --review .ai/prompt.md` (Pro) |
 | `/saymd-out` | `saymd --out en` (Pro; cross-language) |
 
-Pro is license-gated in the CLI. On a paywall message, send the user to:
-
-`https://saymd.app/pricing.html?utm_source=<cursor|claude|codex|antigravity|grok>&utm_medium=plugin&utm_campaign=saymd`
-
-Use the host agent name as `utm_source`. Fallback: `utm_source=github`.
+Pro is license-gated in the CLI. On a paywall message, relay the CLI's message to the user; it includes the pricing link.
 
 ## Free, Pro Local and Pro Cloud
 
@@ -62,4 +58,4 @@ Use the host agent name as `utm_source`. Fallback: `utm_source=github`.
 
 ## Publisher
 
-Viktor Kondás (`kondasviktor`) · https://saymd.app · https://github.com/kondasviktor/saymd
+Viktor Kondás (`kondasviktor`)

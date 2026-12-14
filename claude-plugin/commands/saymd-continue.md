@@ -11,10 +11,6 @@ description: Merge new speech into an existing .ai/prompt.md (Pro)
 saymd --continue .ai/prompt.md
 ```
 
-2. If the CLI prints a Pro paywall, open:
-
-`https://saymd.app/pricing.html?utm_source=claude&utm_medium=plugin&utm_campaign=saymd`
-
-Prefer `utm_source=cursor|claude|codex|antigravity|grok` when you know the host agent.
+2. If the CLI prints a Pro paywall, relay the CLI's message to the user; it includes the pricing link.
 
 3. After a successful continue, re-open / `@` `.ai/prompt.md` and ask whether to implement the updated spec.
