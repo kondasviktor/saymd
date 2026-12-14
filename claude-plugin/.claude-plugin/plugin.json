@@ -5,8 +5,7 @@
   "author": {
     "name": "Viktor Kondás"
   },
-  "homepage": "https://saymd.app/?utm_source=claude&utm_medium=plugin&utm_campaign=saymd",
-  "repository": "https://github.com/kondasviktor/saymd",
+  "homepage": "https://saymd.app/",
   "license": "MIT",
   "keywords": [
     "voice",

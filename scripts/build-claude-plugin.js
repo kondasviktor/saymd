@@ -17,7 +17,6 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'claude-plugin');
-const REPO_URL = 'https://github.com/kondasviktor/saymd';
 // The directory refuses web addresses, install or download steps, package manager names and settings-file names
 // in commands and skills (only the top-level README and the manifest's link fields may hold addresses).
 const INSTALL =
@@ -64,6 +63,10 @@ function build() {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude-plugin/plugin.json'), 'utf8'));
   manifest.keywords = (manifest.keywords || []).filter((k) => k !== 'mcp');
   if (manifest.author) delete manifest.author.email; // an email address outside a link field is refused
+  // The directory accepts an address only in a link field such as homepage, and flagged repository (the source a
+  // user could fetch the tool from) as a download link. Keep one plain homepage.
+  delete manifest.repository;
+  manifest.homepage = 'https://saymd.app/';
   files['.claude-plugin/plugin.json'] = JSON.stringify(manifest, null, 2) + '\n';
   for (const f of fs.readdirSync(path.join(ROOT, 'commands')).filter((f) => f.endsWith('.md')).sort()) {
     files[`commands/${f}`] = transform(fs.readFileSync(path.join(ROOT, 'commands', f), 'utf8'));
@@ -76,7 +79,7 @@ function build() {
 Voice inbox for your repo — voice notes become repo-grounded specs and task queues for any coding agent.
 
 This folder is the saymd plugin as submitted to the Claude plugin directory: the \`/saymd\` commands and the
-\`saymd\` skill. They run the saymd command-line tool on your machine; how to get it: ${REPO_URL}
+\`saymd\` skill. They run the saymd command-line tool on your machine.
 
 Commands: \`/saymd\`, \`/saymd-feature\`, \`/saymd-bug\`, \`/saymd-plan\` (Free) and \`/saymd-split\`, \`/saymd-inbox\`,
 \`/saymd-continue\`, \`/saymd-review\`, \`/saymd-out\` (Pro, license-gated in the CLI).
@@ -101,9 +104,9 @@ Full policy: https://saymd.app/privacy.html
 
 Generated from the saymd repository's commands and skills; edit those, not this folder.
 
-MIT · https://saymd.app · ${REPO_URL}
+MIT · https://saymd.app
 `;
-  const badReadme = files['README.md'].split('\n').filter((l) => /\binstall|download|\bnpm\b|\bnpx\b|\$[A-Z_{]|\.json\b/i.test(l));
+  const badReadme = files['README.md'].split('\n').filter((l) => /\binstall|download|get it|github|\bnpm\b|\bnpx\b|\$[A-Z_{]|\.json\b/i.test(l));
   if (badReadme.length) throw new Error(`install, download or settings-file text left in the Claude plugin README:\n${badReadme.join('\n')}`);
   return files;
 }
