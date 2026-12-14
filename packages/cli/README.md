@@ -8,15 +8,15 @@ Free MIT CLI — bring your own speech-to-text key (**BYOK**). Pro adds ordered 
 
 - Mic **or** `--file` audio
 - **85+ languages** with auto-detect (output stays in the language you spoke)
-- Exact models: `whisper-large-v3-turbo` (Groq), `gemini-3.5-transcribe`, `gpt-transcribe`, `nova-3`, `scribe_v3`
+- Exact models: `whisper-large-v3-turbo` (Groq), `gemini-transcribe-1`, `gpt-transcribe`, `nova-3`, `scribe_v3`
 - Templates: `feature`, `bug`, `plan`
 
 ## Start here — Free
 
 ```bash
-npx saymd@1.0.0 setup
-npx saymd@1.0.0 doctor
-npx saymd@1.0.0 -o .ai/prompt.md --template feature --seconds 30
+npx saymd@1.0.1 setup
+npx saymd@1.0.1 doctor
+npx saymd@1.0.1 -o .ai/prompt.md --template feature --seconds 30
 ```
 
 Speak, press **Enter** to stop, then `@` `.ai/prompt.md` in Cursor, Claude Code, Codex, Copilot, Antigravity CLI, OpenCode, or any agent that can read Markdown.
@@ -59,7 +59,7 @@ You pay the STT provider. Keys in `~/.saymd/config.json` (0600) or env — never
 | `--provider` | Exact model ID |
 |--------------|----------------|
 | `groq` (start here: free tier, no card) | `whisper-large-v3-turbo`; structures with `openai/gpt-oss-120b` |
-| `gemini` | `gemini-3.5-transcribe` (or `--model gemini-transcribe-1`, cheaper); structures with `gemini-3.5-flash-lite` |
+| `gemini` | `gemini-transcribe-1` (or `--model gemini-3.5-transcribe`); structures with `gemini-3.5-flash-lite` |
 | `openai` | `gpt-transcribe`; structures with `gpt-6-luna` |
 | `deepgram` | `nova-3` (needs Gemini, OpenAI or Groq for structuring) |
 | `elevenlabs` | `scribe_v3` (needs Gemini, OpenAI or Groq for structuring) |

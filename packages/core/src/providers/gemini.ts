@@ -5,14 +5,15 @@ import { geminiClient, geminiTextModel, withGeminiRetry } from './gemini-client.
 import type { TranscribeOptions, Transcript, TranscriptionProvider } from './types.js';
 import { BUILTIN_VOCABULARY } from '../vocabulary.js';
 
-const DEFAULT_MODEL = 'gemini-3.5-transcribe';
+const DEFAULT_MODEL = 'gemini-transcribe-1';
 function defaultModel(): string {
   return process.env.GEMINI_TRANSCRIBE_MODEL?.trim() || DEFAULT_MODEL;
 }
 /**
  * USD per audio minute: audio at 25 tokens/s plus transcript output tokens (see v2 unit economics).
- * 3.5 Transcribe stays the default: on 14 Dec 2026, Transcribe 1 (cheaper, newer) missed "saymd" in inflected
- * Hungarian in 4 of 4 runs where 3.5 got it every time. Use Transcribe 1 with --model gemini-transcribe-1.
+ * Transcribe 1 is the default since 1.0.1: 37% cheaper, and on natural-voice memos (14 Dec 2026, 2 HU + 2 EN, 3 runs
+ * each) it matched 3.5 in English and beat it in Hungarian, where 3.5 garbled inflected words and dropped a clause.
+ * 3.5 stays available with --model gemini-3.5-transcribe.
  */
 const KNOWN_MODELS: Record<string, number> = {
   'gemini-transcribe-1': 0.0034,

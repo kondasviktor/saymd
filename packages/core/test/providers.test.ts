@@ -84,8 +84,8 @@ test('estimateCostUsd scales by provider rate', () => {
   const openai = estimateCostUsd('openai', seconds);
   assert.ok(groq > 0);
   assert.ok(gemini > groq);
-  assert.ok(deepgram < gemini);
-  assert.ok(openai < gemini, 'gpt-transcribe ($0.0045/min) is the OpenAI default now');
+  assert.ok(gemini < openai, 'gemini-transcribe-1 ($0.0034/min) is the Gemini default since 1.0.1');
+  assert.ok(openai < deepgram, 'gpt-transcribe ($0.0045/min) vs nova-3 ($0.0052/min)');
 });
 
 test('estimateCostUsd uses the model price: gpt-4o-mini-transcribe is half', () => {

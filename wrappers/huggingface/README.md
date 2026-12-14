@@ -26,7 +26,7 @@ tags:
 ## Start here
 
 1. Open **[saymd.app](https://saymd.app/?utm_source=huggingface&utm_medium=space&utm_campaign=saymd)**
-2. Or install locally: `npx saymd@1.0.0 setup`
+2. Or install locally: `npx saymd@1.0.1 setup`
 3. Secondary: [GitHub](https://github.com/kondasviktor/saymd)
 
 **BYOK** — Bring Your Own Key (Groq, Gemini, OpenAI, Deepgram, or ElevenLabs). Audio goes to the provider you chose, not to saymd.app.

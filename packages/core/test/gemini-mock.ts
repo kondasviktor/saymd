@@ -26,7 +26,7 @@ function read(req: IncomingMessage): Promise<Buffer> {
 
 /**
  * Local stand-in for the Gemini API, covering what saymd calls:
- * Files API resumable upload, Interactions API (gemini-3.5-transcribe), and generateContent.
+ * Files API resumable upload, Interactions API (gemini-transcribe-1, gemini-3.5-transcribe), and generateContent.
  * `reply(model, prompt)` returns the text for a generateContent call.
  */
 export async function startGeminiMock(opts: {
