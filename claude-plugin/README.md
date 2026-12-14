@@ -3,7 +3,7 @@
 Voice inbox for your repo — voice notes become repo-grounded specs and task queues for any coding agent.
 
 This folder is the saymd plugin as submitted to the Claude plugin directory: the `/saymd` commands and the
-`saymd` skill. They run the saymd command-line tool on your machine; how to get it: https://github.com/kondasviktor/saymd
+`saymd` skill. They run the saymd command-line tool on your machine.
 
 Commands: `/saymd`, `/saymd-feature`, `/saymd-bug`, `/saymd-plan` (Free) and `/saymd-split`, `/saymd-inbox`,
 `/saymd-continue`, `/saymd-review`, `/saymd-out` (Pro, license-gated in the CLI).
@@ -28,4 +28,4 @@ Full policy: https://saymd.app/privacy.html
 
 Generated from the saymd repository's commands and skills; edit those, not this folder.
 
-MIT · https://saymd.app · https://github.com/kondasviktor/saymd
+MIT · https://saymd.app
