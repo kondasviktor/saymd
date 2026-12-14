@@ -22,6 +22,7 @@ if (!process.argv[2] || !OUT.endsWith('.zip')) {
 }
 
 // Names OpenAI's review treats as other AI assistants, models or platforms, and pricing.
+const TIERS = /\b(Pro|Free)\b|pricing|paywall|subscription|upgrade/;
 const BANNED = /€|\$\d|\/month|\/year|one-time|\b(Claude|Cursor|Gemini|OpenAI|Groq|Grok|Antigravity|Copilot|OpenRouter|Deepgram|ElevenLabs|Whisper|ChatGPT|Anthropic|Google|vscode)\b/i;
 
 function codexSkill(text) {
@@ -34,15 +35,28 @@ function codexSkill(text) {
       'Set up MCP once per repo: `saymd mcp config codex` prints the settings to add.'
     )
     .replace(/utm_source=<[^>]+>/g, 'utm_source=codex')
-    .replace(/\nUse the host agent name as `utm_source`\. Fallback: `utm_source=github`\.\n/, '\n');
-  const bad = s.split('\n').filter((l) => BANNED.test(l));
+    .replace(/\nUse the host agent name as `utm_source`\. Fallback: `utm_source=github`\.\n/, '\n')
+    // Plan tiers and upsell wording read as subscription offers: describe what commands do, not what they cost.
+    .replace(
+      'Run the local Free MIT CLI (`npx saymd@1.0.0`). On Free and Pro Local, audio goes only to',
+      'Run the local MIT CLI (`npx saymd@1.0.0`). Audio goes only to'
+    )
+    .replace(
+      /Pro is license-gated in the CLI\. On a paywall message, send the user to:\n\n`https:\/\/saymd\.app\/pricing\.html\?([^`]+)`/,
+      'Some commands need a saymd license. If the CLI says so, relay its message and link `https://saymd.app/?$1`.'
+    )
+    .replace(/^(\s*- )Pro Cloud: /gm, '$1notes from the phone: ')
+    .replace(/^(\s*- )Pro, long memo: /gm, '$1long memo: ')
+    .replace(/\(Pro; /g, '(')
+    .replace(/ \(Pro(?: Cloud| Local)?\)/g, '');
+  const bad = s.split('\n').filter((l) => BANNED.test(l) || TIERS.test(l));
   if (bad.length) throw new Error(`Codex skill still names pricing or another platform:\n${bad.join('\n')}`);
   return s;
 }
 
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, '.codex-plugin/plugin.json'), 'utf8'));
 const listing = [manifest.description, manifest.interface?.shortDescription, manifest.interface?.longDescription, ...(manifest.interface?.defaultPrompt || [])];
-const badListing = listing.filter((t) => t && BANNED.test(t));
+const badListing = listing.filter((t) => t && (BANNED.test(t) || TIERS.test(t)));
 if (badListing.length) throw new Error(`.codex-plugin/plugin.json listing text names pricing or another platform:\n${badListing.join('\n')}`);
 
 const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'saymd-codex-'));
