@@ -37,15 +37,23 @@ function transform(text) {
       'If you only print install instructions without running the CLI and reading the file, you failed the skill.',
       'When saymd is installed, run it and read the file it wrote; only printing commands fails the skill.'
     )
+    // saymd mcp is a local MCP server; only a Verified organization's plugin may tell Claude to add one.
+    .replace(/^- If the `saymd` MCP server is connected, use its tools[^\n]*\n/m, '')
+    .replace('- Without MCP, set `status: done`', '- Set `status: done`')
+    .replace(/^- Set up MCP once per repo:[^\n]*\n/m, '')
+    .replace(' (or call the `saymd` MCP tool `list_tasks` if it is connected)', '')
+    .replace('`--split`, `--ground`, `saymd mcp`, plus', '`--split`, `--ground`, plus')
     .replace(/npx saymd@[\d.]+/g, 'saymd')
     .replace(/utm_source=github&/g, 'utm_source=claude&');
   if (/\bnpx\b|npm (i|install)\b|curl |wget /.test(s)) throw new Error('a download or install command is left in the Claude plugin text');
+  if (/\bmcp\b/i.test(s)) throw new Error('an MCP server step is left in the Claude plugin text: ' + s.split('\n').filter((l) => /\bmcp\b/i.test(l)).join(' | '));
   return s;
 }
 
 function build() {
   const files = {};
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude-plugin/plugin.json'), 'utf8'));
+  manifest.keywords = (manifest.keywords || []).filter((k) => k !== 'mcp');
   files['.claude-plugin/plugin.json'] = JSON.stringify(manifest, null, 2) + '\n';
   for (const f of fs.readdirSync(path.join(ROOT, 'commands')).filter((f) => f.endsWith('.md')).sort()) {
     files[`commands/${f}`] = transform(fs.readFileSync(path.join(ROOT, 'commands', f), 'utf8'));

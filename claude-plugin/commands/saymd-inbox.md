@@ -16,7 +16,7 @@ First time in this repo: `saymd project add --map` registers it, so notes can be
 2. On paywall or "No saymd license" → `https://saymd.app/pricing.html?utm_source=claude&utm_medium=plugin&utm_campaign=saymd` (prefer the host-agent `utm_source`).
 
 3. Pick up the work:
-   - split notes are written to `.ai/tasks/`: open the first `todo` task whose `depends_on` are all done (or call the `saymd` MCP tool `list_tasks` if it is connected);
+   - split notes are written to `.ai/tasks/`: open the first `todo` task whose `depends_on` are all done;
    - single specs are written to `.ai/inbox/<date>-<title>.md`: open the newest (or call `list_inbox`).
 
 4. Summarize it in one sentence and ask whether to implement. When a task is finished, set `status: done` (or call `mark_done`).
