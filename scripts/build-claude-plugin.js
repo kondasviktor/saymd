@@ -65,8 +65,9 @@ function build() {
   if (manifest.author) delete manifest.author.email; // an email address outside a link field is refused
   // The directory accepts an address only in a link field such as homepage, and flagged repository (the source a
   // user could fetch the tool from) as a download link. Keep one plain homepage.
+  // homepage was flagged too, so the Claude copy carries no address; the listing form has its own homepage field.
   delete manifest.repository;
-  manifest.homepage = 'https://saymd.app/';
+  delete manifest.homepage;
   files['.claude-plugin/plugin.json'] = JSON.stringify(manifest, null, 2) + '\n';
   for (const f of fs.readdirSync(path.join(ROOT, 'commands')).filter((f) => f.endsWith('.md')).sort()) {
     files[`commands/${f}`] = transform(fs.readFileSync(path.join(ROOT, 'commands', f), 'utf8'));
@@ -86,27 +87,27 @@ Commands: \`/saymd\`, \`/saymd-feature\`, \`/saymd-bug\`, \`/saymd-plan\` (Free)
 
 ## Data and privacy
 
-The plugin itself makes no network calls. Its commands run the saymd CLI on your machine, which sends data off
-your machine only as follows:
+The plugin itself makes no network calls. Its commands run the saymd command-line tool on your machine, which
+sends data off your machine only as follows:
 
-- **Speech-to-text (Free and Pro Local):** your audio goes to the provider you configured with your own key
-  (Groq, Google Gemini, OpenAI, Deepgram, ElevenLabs or OpenRouter), under that provider's terms. saymd.app never
-  receives your audio, transcripts or prompt files from the CLI. Keys stay on your machine.
-- **Pro activation:** \`saymd activate\` sends your activation code to saymd.app.
-- **Pro Cloud only:** \`saymd inbox sync\` and \`saymd project add\` contact saymd.app with your license key and a
-  project name, plus, only if you opt in, a map of the repo (file paths, package and schema names) so specs can
-  reference real files.
-- **Retention on saymd.app:** voice-note transcripts and specs until you sync or discard them, at most 30 days;
-  repo maps until you delete them or the project; license records as business records. Audio is never stored.
-  Nothing is used to train models.
+- **Speech-to-text (Free and Pro Local):** your audio goes to the speech-to-text provider you configured with
+  your own key (Groq, Google Gemini, OpenAI, Deepgram, ElevenLabs or OpenRouter), under that provider's terms.
+  saymd's own server never receives your audio, transcripts or prompt files. Keys stay on your machine.
+- **Pro license:** activating a license sends the activation code to saymd's server.
+- **Pro Cloud only:** syncing the voice inbox and registering a project send your license key and a project name
+  to saymd's server, plus, only if you opt in, a map of the repo (file paths, package and schema names) so specs
+  can reference real files.
+- **Retention on saymd's server:** voice-note transcripts and specs until you sync or discard them, at most 30
+  days; repo maps until you delete them or the project; license records as business records. Audio is never
+  stored. Nothing is used to train models.
 
-Full policy: https://saymd.app/privacy.html
+Privacy policy: https://saymd.app/privacy.html
 
 Generated from the saymd repository's commands and skills; edit those, not this folder.
 
-MIT · https://saymd.app
+License: MIT
 `;
-  const badReadme = files['README.md'].split('\n').filter((l) => /\binstall|download|get it|github|\bnpm\b|\bnpx\b|\$[A-Z_{]|\.json\b/i.test(l));
+  const badReadme = files['README.md'].split('\n').filter((l) => /\binstall|download|get it|github|\bnpm\b|\bnpx\b|\$[A-Z_{]|\.json\b|`saymd [a-z]/i.test(l));
   if (badReadme.length) throw new Error(`install, download or settings-file text left in the Claude plugin README:\n${badReadme.join('\n')}`);
   return files;
 }
