@@ -59,7 +59,7 @@ You pay the STT provider. Keys in `~/.saymd/config.json` (0600) or env — never
 | `--provider` | Exact model ID |
 |--------------|----------------|
 | `groq` (start here: free tier, no card) | `whisper-large-v3-turbo`; structures with `openai/gpt-oss-120b` |
-| `gemini` | `gemini-3.5-transcribe`; structures with `gemini-3.5-flash-lite` |
+| `gemini` | `gemini-3.5-transcribe` (or `--model gemini-transcribe-1`, cheaper); structures with `gemini-3.5-flash-lite` |
 | `openai` | `gpt-transcribe`; structures with `gpt-6-luna` |
 | `deepgram` | `nova-3` (needs Gemini, OpenAI or Groq for structuring) |
 | `elevenlabs` | `scribe_v3` (needs Gemini, OpenAI or Groq for structuring) |

@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { isDedicatedTranscribeModel, transcribeVocabulary } from '@saymd/core';
+import { isDedicatedTranscribeModel, isKnownModel, transcribeVocabulary, usdPerMinuteFor } from '@saymd/core';
 
 import { startGeminiMock, type GeminiMock } from '../../core/test/gemini-mock.js';
 
@@ -68,10 +68,21 @@ after(async () => {
   if (work) await rm(work, { recursive: true, force: true });
 });
 
+test('Gemini prices: Transcribe 1 is cheaper than 3.5, and 3.5 stays the default', () => {
+  assert.equal(usdPerMinuteFor('gemini', 'gemini-transcribe-1'), 0.0034);
+  assert.equal(usdPerMinuteFor('gemini', 'gemini-3.5-transcribe'), 0.0054);
+  assert.equal(usdPerMinuteFor('gemini'), 0.0054);
+  assert.ok(isKnownModel('gemini', 'gemini-transcribe-1'));
+});
+
 test('isDedicatedTranscribeModel picks the Interactions API only for transcribe models', () => {
   assert.ok(isDedicatedTranscribeModel('gemini-3.5-transcribe'));
   assert.ok(isDedicatedTranscribeModel('models/gemini-3.5-transcribe'));
   assert.ok(!isDedicatedTranscribeModel('gemini-3.5-transcribe-live'));
+  assert.ok(isDedicatedTranscribeModel('gemini-transcribe-1'));
+  assert.ok(isDedicatedTranscribeModel('models/gemini-transcribe-1'));
+  assert.ok(isDedicatedTranscribeModel('google/gemini-transcribe-1'));
+  assert.ok(!isDedicatedTranscribeModel('gemini-transcribe-live-1'));
   assert.ok(!isDedicatedTranscribeModel('gemini-3.5-flash-lite'));
 });
 
