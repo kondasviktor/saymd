@@ -122,7 +122,7 @@ All five providers below are available on **Free**:
 | `--provider` | Exact model ID | What it does |
 |--------------|----------------|--------------|
 | `groq` **(start here)** | `whisper-large-v3-turbo` | Speech-to-text **and** Markdown structuring (`openai/gpt-oss-120b`). Free tier, no card needed. Cheapest and least accurate of the five |
-| `gemini` | `gemini-3.5-transcribe` | Speech-to-text (Interactions API, with `saymd` and your Pro vocabulary as custom vocabulary) **and** Markdown structuring (`gemini-3.1-flash-lite`). Best all-round accuracy across 85+ languages |
+| `gemini` | `gemini-3.5-transcribe` | Speech-to-text (Interactions API, with `saymd` and your Pro vocabulary as custom vocabulary) **and** Markdown structuring (`gemini-3.1-flash-lite`). Best all-round accuracy across 85+ languages. `--model gemini-transcribe-1` is about 37% cheaper, with the same custom vocabulary |
 | `openai` | `gpt-transcribe` | Speech-to-text **and** Markdown structuring (`gpt-6-luna`) |
 | `deepgram` | `nova-3` | Speech-to-text only — also needs a Gemini, OpenAI or Groq key to structure Markdown |
 | `elevenlabs` | `scribe_v3` | Speech-to-text only — same as Deepgram. 90+ languages |
