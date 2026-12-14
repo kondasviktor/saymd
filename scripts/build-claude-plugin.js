@@ -4,7 +4,7 @@
  *
  * The directory reads the whole submitted folder and, for publishers that aren't a Verified organization, refuses
  * anything but Markdown, text, JSON, YAML and images, any package.json or lockfile, and any command that
- * downloads a program at run time (such as `npx saymd@1.0.0`). So this folder holds only the plugin manifest,
+ * downloads a program at run time (such as `npx saymd@1.0.1`). So this folder holds only the plugin manifest,
  * the commands, the skill, a README (generated: edit the root commands/ and skills/, not claude-plugin/) and the LICENSE, and it calls an installed `saymd` instead of npx, sending
  * the user to saymd.app's install instructions when the CLI is missing.
  *
@@ -34,7 +34,7 @@ function transform(text) {
       /^1\. \*\*Ensure the CLI\*\*: if `saymd` is missing, run `npx saymd@[\d.]+ setup`, then `npx saymd@[\d.]+ doctor`\.$/gm,
       `1. **Ensure the CLI**: ${INSTALL}`
     )
-    .replace('Run the local Free MIT CLI (`npx saymd@1.0.0`).', "Run the local Free MIT CLI (`saymd`, on the user's machine).")
+    .replace('Run the local Free MIT CLI (`npx saymd@1.0.1`).', "Run the local Free MIT CLI (`saymd`, on the user's machine).")
     // Everything else runs the installed CLI.
     .replace(
       'If you only print install instructions without running the CLI and reading the file, you failed the skill.',

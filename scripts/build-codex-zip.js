@@ -38,8 +38,8 @@ function codexSkill(text) {
     .replace(/\nUse the host agent name as `utm_source`\. Fallback: `utm_source=github`\.\n/, '\n')
     // Plan tiers and upsell wording read as subscription offers: describe what commands do, not what they cost.
     .replace(
-      'Run the local Free MIT CLI (`npx saymd@1.0.0`). On Free and Pro Local, audio goes only to',
-      'Run the local MIT CLI (`npx saymd@1.0.0`). Audio goes only to'
+      'Run the local Free MIT CLI (`npx saymd@1.0.1`). On Free and Pro Local, audio goes only to',
+      'Run the local MIT CLI (`npx saymd@1.0.1`). Audio goes only to'
     )
     .replace(
       /Pro is license-gated in the CLI\. On a paywall message, send the user to:\n\n`https:\/\/saymd\.app\/pricing\.html\?([^`]+)`/,

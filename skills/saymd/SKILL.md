@@ -7,7 +7,7 @@ description: Voice inbox for the repo. Turn spoken ideas, audio files or Telegra
 
 Voice note → structured Markdown spec or ordered task files in this repo → implement them here.
 
-Run the local Free MIT CLI (`npx saymd@1.0.0`). On Free and Pro Local, audio goes only to the speech-to-text provider the user configured (**BYOK**; Groq has a free tier with no card). Never transcribe inside the agent.
+Run the local Free MIT CLI (`npx saymd@1.0.1`). On Free and Pro Local, audio goes only to the speech-to-text provider the user configured (**BYOK**; Groq has a free tier with no card). Never transcribe inside the agent.
 
 ## When to use
 
@@ -19,9 +19,9 @@ Run the local Free MIT CLI (`npx saymd@1.0.0`). On Free and Pro Local, audio goe
 
 ## Native loop (required)
 
-1. **Ensure the CLI**: if `saymd` is missing, run `npx saymd@1.0.0 setup`, then `npx saymd@1.0.0 doctor`.
+1. **Ensure the CLI**: if `saymd` is missing, run `npx saymd@1.0.1 setup`, then `npx saymd@1.0.1 doctor`.
 2. **Get the voice work into the repo**:
-   - record or use a file: `npx saymd@1.0.0 -o .ai/prompt.md` (mic, Enter to stop) or `--file idea.m4a`;
+   - record or use a file: `npx saymd@1.0.1 -o .ai/prompt.md` (mic, Enter to stop) or `--file idea.m4a`;
    - Pro, long memo: `saymd --split --ground --file walk.m4a` writes `.ai/tasks/01-….md`, `02-….md` … plus `.ai/tasks/README.md` with the run order;
    - Pro Cloud: `saymd inbox sync` pulls Telegram notes into `.ai/inbox/` (specs) or `.ai/tasks/` (split notes).
 3. **Load it**: open / `@` `.ai/prompt.md`, the new `.ai/inbox/*.md` file, or the first `todo` task whose `depends_on` are all `done`.
@@ -40,10 +40,10 @@ If you only print install instructions without running the CLI and reading the f
 
 | Slash | Shell |
 |-------|--------|
-| `/saymd` | `npx saymd@1.0.0 -o .ai/prompt.md` |
-| `/saymd-feature` | `npx saymd@1.0.0 -o .ai/prompt.md --template feature` |
-| `/saymd-bug` | `npx saymd@1.0.0 -o .ai/prompt.md --template bug` |
-| `/saymd-plan` | `npx saymd@1.0.0 -o .ai/prompt.md --template plan` |
+| `/saymd` | `npx saymd@1.0.1 -o .ai/prompt.md` |
+| `/saymd-feature` | `npx saymd@1.0.1 -o .ai/prompt.md --template feature` |
+| `/saymd-bug` | `npx saymd@1.0.1 -o .ai/prompt.md --template bug` |
+| `/saymd-plan` | `npx saymd@1.0.1 -o .ai/prompt.md --template plan` |
 | `/saymd-split` | `saymd --split --ground` (Pro; one memo → ordered task files) |
 | `/saymd-inbox` | `saymd inbox sync` (Pro Cloud), then the next task or spec |
 | `/saymd-continue` | `saymd --continue .ai/prompt.md` (Pro) |

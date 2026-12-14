@@ -5,12 +5,21 @@ import { geminiClient, geminiTextModel, withGeminiRetry } from './gemini-client.
 import type { TranscribeOptions, Transcript, TranscriptionProvider } from './types.js';
 import { BUILTIN_VOCABULARY } from '../vocabulary.js';
 
-const DEFAULT_MODEL = 'gemini-3.5-transcribe';
+const DEFAULT_MODEL = 'gemini-transcribe-1';
 function defaultModel(): string {
   return process.env.GEMINI_TRANSCRIBE_MODEL?.trim() || DEFAULT_MODEL;
 }
-/** Audio at 25 tokens/s plus transcript output tokens (see v2 unit economics). */
-const USD_PER_MIN = 0.0054;
+/**
+ * USD per audio minute: audio at 25 tokens/s plus transcript output tokens (see v2 unit economics).
+ * Transcribe 1 is the default since 1.0.1: 37% cheaper, and on natural-voice memos (14 Dec 2026, 2 HU + 2 EN, 3 runs
+ * each) it matched 3.5 in English and beat it in Hungarian, where 3.5 garbled inflected words and dropped a clause.
+ * 3.5 stays available with --model gemini-3.5-transcribe.
+ */
+const KNOWN_MODELS: Record<string, number> = {
+  'gemini-transcribe-1': 0.0034,
+  'gemini-3.5-transcribe': 0.0054,
+};
+const USD_PER_MIN = KNOWN_MODELS[DEFAULT_MODEL];
 
 function languageName(code: string): string {
   const map: Record<string, string> = {
@@ -65,9 +74,14 @@ async function uploadAudio(client: GoogleGenAI, opts: TranscribeOptions) {
   return { uri: uploaded.uri, mimeType: uploaded.mimeType ?? mimeType, name: uploaded.name };
 }
 
-/** Dedicated speech-to-text models (gemini-3.5-transcribe) run on the Interactions API. */
+/**
+ * Dedicated speech-to-text models run on the Interactions API, with custom vocabulary: gemini-transcribe-1 and
+ * gemini-3.5-transcribe (also as models/… or google/…). Live (streaming) models such as gemini-transcribe-live-1
+ * and gemini-3.5-transcribe-live are not batch models and are excluded.
+ */
 export function isDedicatedTranscribeModel(model: string): boolean {
-  return /(^|\/)gemini-[\d.]+-transcribe(?!-live)/.test(model);
+  if (/-live\b/.test(model)) return false;
+  return /(^|\/)gemini-(?:[\d.]+-transcribe|transcribe-\d)/.test(model);
 }
 
 /**
@@ -169,7 +183,7 @@ export const geminiProvider: TranscriptionProvider = {
     return defaultModel();
   },
   usdPerMinute: USD_PER_MIN,
-  knownModels: { [DEFAULT_MODEL]: USD_PER_MIN },
+  knownModels: KNOWN_MODELS,
   modelEnvVar: 'GEMINI_TRANSCRIBE_MODEL',
 
   async verifyApiKey(apiKey: string): Promise<void> {

@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { isDedicatedTranscribeModel, transcribeVocabulary } from '@saymd/core';
+import { isDedicatedTranscribeModel, isKnownModel, transcribeVocabulary, usdPerMinuteFor } from '@saymd/core';
 
 import { startGeminiMock, type GeminiMock } from '../../core/test/gemini-mock.js';
 
@@ -68,10 +68,21 @@ after(async () => {
   if (work) await rm(work, { recursive: true, force: true });
 });
 
+test('Gemini prices: Transcribe 1 is the default and cheaper than 3.5', () => {
+  assert.equal(usdPerMinuteFor('gemini', 'gemini-transcribe-1'), 0.0034);
+  assert.equal(usdPerMinuteFor('gemini', 'gemini-3.5-transcribe'), 0.0054);
+  assert.equal(usdPerMinuteFor('gemini'), 0.0034);
+  assert.ok(isKnownModel('gemini', 'gemini-transcribe-1'));
+});
+
 test('isDedicatedTranscribeModel picks the Interactions API only for transcribe models', () => {
   assert.ok(isDedicatedTranscribeModel('gemini-3.5-transcribe'));
   assert.ok(isDedicatedTranscribeModel('models/gemini-3.5-transcribe'));
   assert.ok(!isDedicatedTranscribeModel('gemini-3.5-transcribe-live'));
+  assert.ok(isDedicatedTranscribeModel('gemini-transcribe-1'));
+  assert.ok(isDedicatedTranscribeModel('models/gemini-transcribe-1'));
+  assert.ok(isDedicatedTranscribeModel('google/gemini-transcribe-1'));
+  assert.ok(!isDedicatedTranscribeModel('gemini-transcribe-live-1'));
   assert.ok(!isDedicatedTranscribeModel('gemini-3.5-flash-lite'));
 });
 
@@ -94,7 +105,7 @@ test('Free Gemini: Files API upload → Interactions transcribe → Flash-Lite J
   mock.requests.length = 0;
   const r = await run(['--provider', 'gemini', '--file', audio, '--lang', 'hu', '--template', 'feature', '-o', '.ai/prompt.md']);
   assert.equal(r.code, 0, r.err);
-  assert.match(r.err, /Transcribing via Google Gemini \(gemini-3\.5-transcribe\)/);
+  assert.match(r.err, /Transcribing via Google Gemini \(gemini-transcribe-1\)/);
   assert.match(r.out, /Wrote \.ai\/prompt\.md \(hu\)/);
 
   const paths = mock.requests.map((q) => `${q.method} ${q.path}`);
@@ -112,7 +123,7 @@ test('Free Gemini: Files API upload → Interactions transcribe → Flash-Lite J
     input: Array<{ type: string; uri: string; mime_type: string }>;
     generation_config: { transcription_config: { language_codes?: string[]; custom_vocabulary?: string[] } };
   };
-  assert.equal(interaction.model, 'gemini-3.5-transcribe');
+  assert.equal(interaction.model, 'gemini-transcribe-1');
   assert.equal(interaction.input[0].type, 'audio');
   assert.match(interaction.input[0].uri, /\/v1beta\/files\/mock1$/);
   assert.equal(interaction.input[0].mime_type, 'audio/wav');
@@ -148,7 +159,7 @@ test('--model with a general Gemini model uses the prompt-based generateContent 
 test('doctor verifies the Gemini key with Flash-Lite and reuses it for structuring', { skip }, async () => {
   mock.requests.length = 0;
   const r = await run(['doctor']);
-  assert.match(r.out, /STT provider: Google Gemini \(gemini-3\.5-transcribe\)/);
+  assert.match(r.out, /STT provider: Google Gemini \(gemini-transcribe-1\)/);
   assert.match(r.out, /✓ GEMINI_API_KEY valid/);
   assert.match(r.out, /Prompt compiler: gemini \(same key as speech-to-text\)/);
   assert.ok(mock.requests.some((q) => q.path === '/v1beta/models/gemini-3.5-flash-lite:generateContent'));
