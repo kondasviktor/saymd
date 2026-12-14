@@ -5,7 +5,7 @@
  * The directory reads the whole submitted folder and, for publishers that aren't a Verified organization, refuses
  * anything but Markdown, text, JSON, YAML and images, any package.json or lockfile, and any command that
  * downloads a program at run time (such as `npx saymd@1.0.0`). So this folder holds only the plugin manifest,
- * the commands, the skill, a README and the LICENSE, and it calls an installed `saymd` instead of npx, sending
+ * the commands, the skill, a README (generated: edit the root commands/ and skills/, not claude-plugin/) and the LICENSE, and it calls an installed `saymd` instead of npx, sending
  * the user to saymd.app's install instructions when the CLI is missing.
  *
  * The root commands/ and skills/ stay the source of truth (Cursor, Grok Build, Antigravity and Codex read them).
@@ -79,35 +79,31 @@ function build() {
 
 Voice inbox for your repo — voice notes become repo-grounded specs and task queues for any coding agent.
 
-This folder is the saymd plugin as submitted to the Claude plugin directory: the \`/saymd\` commands and the
-\`saymd\` skill. They run the saymd command-line tool on your machine.
+The \`/saymd\` commands and the \`saymd\` skill work with saymd, the voice-to-spec tool, and open the Markdown
+files it writes in \`.ai/\`.
 
-Commands: \`/saymd\`, \`/saymd-feature\`, \`/saymd-bug\`, \`/saymd-plan\` (Free) and \`/saymd-split\`, \`/saymd-inbox\`,
-\`/saymd-continue\`, \`/saymd-review\`, \`/saymd-out\` (Pro, license-gated in the CLI).
+Commands: \`/saymd\`, \`/saymd-feature\`, \`/saymd-bug\`, \`/saymd-plan\`, and with a saymd Pro license \`/saymd-split\`,
+\`/saymd-inbox\`, \`/saymd-continue\`, \`/saymd-review\`, \`/saymd-out\`.
 
 ## Data and privacy
 
-The plugin itself makes no network calls. Its commands run the saymd command-line tool on your machine, which
-sends data off your machine only as follows:
+This plugin makes no network calls of its own. saymd sends data only as follows:
 
-- **Speech-to-text (Free and Pro Local):** your audio goes to the speech-to-text provider you configured with
-  your own key (Groq, Google Gemini, OpenAI, Deepgram, ElevenLabs or OpenRouter), under that provider's terms.
-  saymd's own server never receives your audio, transcripts or prompt files. Keys stay on your machine.
-- **Pro license:** activating a license sends the activation code to saymd's server.
-- **Pro Cloud only:** syncing the voice inbox and registering a project send your license key and a project name
-  to saymd's server, plus, only if you opt in, a map of the repo (file paths, package and schema names) so specs
-  can reference real files.
+- **Speech-to-text (Free and Pro Local):** audio goes to the speech-to-text provider you chose, with your own key
+  (Groq, Google Gemini, OpenAI, Deepgram, ElevenLabs or OpenRouter), under that provider's terms. saymd's server
+  never receives your audio, transcripts, prompt files or keys.
+- **Pro license:** the activation code is checked with saymd's server.
+- **Pro Cloud only:** your license key, a project name and, only if you opt in, a map of the repo (file paths,
+  package and schema names) go to saymd's server, so specs can reference real files.
 - **Retention on saymd's server:** voice-note transcripts and specs until you sync or discard them, at most 30
   days; repo maps until you delete them or the project; license records as business records. Audio is never
   stored. Nothing is used to train models.
 
 Privacy policy: https://saymd.app/privacy.html
 
-Generated from the saymd repository's commands and skills; edit those, not this folder.
-
 License: MIT
 `;
-  const badReadme = files['README.md'].split('\n').filter((l) => /\binstall|download|get it|github|\bnpm\b|\bnpx\b|\$[A-Z_{]|\.json\b|`saymd [a-z]/i.test(l));
+  const badReadme = files['README.md'].split('\n').filter((l) => /\binstall|download|get it|github|\bnpm\b|\bnpx\b|\$[A-Z_{]|\.json\b|`saymd [a-z]|\bCLI\b|command-line|machine|repository|\brun\b/i.test(l));
   if (badReadme.length) throw new Error(`install, download or settings-file text left in the Claude plugin README:\n${badReadme.join('\n')}`);
   return files;
 }
