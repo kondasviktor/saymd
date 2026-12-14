@@ -3,8 +3,7 @@
   "version": "1.0.0",
   "description": "Voice inbox for your repo: voice notes → specs and ordered task files any agent can pick up",
   "author": {
-    "name": "Viktor Kondás",
-    "email": "support@saymd.app"
+    "name": "Viktor Kondás"
   },
   "homepage": "https://saymd.app/?utm_source=claude&utm_medium=plugin&utm_campaign=saymd",
   "repository": "https://github.com/kondasviktor/saymd",

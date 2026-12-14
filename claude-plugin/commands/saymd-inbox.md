@@ -13,7 +13,7 @@ saymd inbox sync
 
 First time in this repo: `saymd project add --map` registers it, so notes can be sent to it from Telegram and grounded in its files.
 
-2. On paywall or "No saymd license" → `https://saymd.app/pricing.html?utm_source=claude&utm_medium=plugin&utm_campaign=saymd` (prefer the host-agent `utm_source`).
+2. On paywall or "No saymd license", relay the CLI's message to the user; it includes the pricing link.
 
 3. Pick up the work:
    - split notes are written to `.ai/tasks/`: open the first `todo` task whose `depends_on` are all done;

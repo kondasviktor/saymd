@@ -17,10 +17,14 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'claude-plugin');
-const INSTALL_URL = 'https://github.com/kondasviktor/saymd#start-here--free';
+const REPO_URL = 'https://github.com/kondasviktor/saymd';
+// The directory refuses web addresses, install or download steps, package manager names and settings-file names
+// in commands and skills (only the top-level README and the manifest's link fields may hold addresses).
 const INSTALL =
-  `If \`saymd\` isn't installed, point the user to the install instructions at ${INSTALL_URL} and stop. ` +
-  'Once it is installed, `saymd setup` and `saymd doctor` configure it; then retry.';
+  "If the `saymd` command isn't available, tell the user this plugin needs the saymd command-line tool on their machine and stop. " +
+  'Once it is available, `saymd setup` and `saymd doctor` configure it; then retry.';
+const RELAY = "relay the CLI's message to the user; it includes the pricing link.";
+const FORBIDDEN = /https?:\/\/|www\.|\b[\w-]+\.(app|com|io|dev|org|net)\b|[\w.-]+@[\w-]+\.[a-z]{2,}|\binstall|download|\bnpm\b|\bnpx\b|\bcurl\b|\bwget\b|\$[A-Z_{]|\.json\b|&#/i;
 
 function transform(text) {
   let s = text
@@ -31,11 +35,11 @@ function transform(text) {
       /^1\. \*\*Ensure the CLI\*\*: if `saymd` is missing, run `npx saymd@[\d.]+ setup`, then `npx saymd@[\d.]+ doctor`\.$/gm,
       `1. **Ensure the CLI**: ${INSTALL}`
     )
-    .replace('Run the local Free MIT CLI (`npx saymd@1.0.0`).', 'Run the local Free MIT CLI (`saymd`, installed by the user).')
+    .replace('Run the local Free MIT CLI (`npx saymd@1.0.0`).', "Run the local Free MIT CLI (`saymd`, on the user's machine).")
     // Everything else runs the installed CLI.
     .replace(
       'If you only print install instructions without running the CLI and reading the file, you failed the skill.',
-      'When saymd is installed, run it and read the file it wrote; only printing commands fails the skill.'
+      'When saymd is available, run it and read the file it wrote; only printing commands fails the skill.'
     )
     // saymd mcp is a local MCP server; only a Verified organization's plugin may tell Claude to add one.
     .replace(/^- If the `saymd` MCP server is connected, use its tools[^\n]*\n/m, '')
@@ -43,9 +47,14 @@ function transform(text) {
     .replace(/^- Set up MCP once per repo:[^\n]*\n/m, '')
     .replace(' (or call the `saymd` MCP tool `list_tasks` if it is connected)', '')
     .replace('`--split`, `--ground`, `saymd mcp`, plus', '`--split`, `--ground`, plus')
-    .replace(/npx saymd@[\d.]+/g, 'saymd')
-    .replace(/utm_source=github&/g, 'utm_source=claude&');
-  if (/\bnpx\b|npm (i|install)\b|curl |wget /.test(s)) throw new Error('a download or install command is left in the Claude plugin text');
+    // Paywall: the CLI's own message carries the pricing link, so no address is needed here.
+    .replace(/If the CLI prints a Pro paywall, open:\n\n`https:[^`]+`\n\nPrefer `utm_source=[^`]+` when you know the host agent\./, `If the CLI prints a Pro paywall, ${RELAY}`)
+    .replace(/On paywall( or "No saymd license")? → `https:[^`]+`(?: \(prefer[^)]*\))?\./g, `On paywall$1, ${RELAY}`)
+    .replace(/On a paywall message, send the user to:\n\n`https:[^`]+`\n\nUse the host agent name as `utm_source`\. Fallback: `utm_source=github`\./, `On a paywall message, ${RELAY}`)
+    .replace(/^(Viktor Kondás \(`kondasviktor`\)) · https:[^\n]*$/m, '$1')
+    .replace(/npx saymd@[\d.]+/g, 'saymd');
+  const bad = s.split('\n').filter((l) => FORBIDDEN.test(l));
+  if (bad.length) throw new Error(`address, install, download or settings-file text left in the Claude plugin:\n${bad.join('\n')}`);
   if (/\bmcp\b/i.test(s)) throw new Error('an MCP server step is left in the Claude plugin text: ' + s.split('\n').filter((l) => /\bmcp\b/i.test(l)).join(' | '));
   return s;
 }
@@ -54,6 +63,7 @@ function build() {
   const files = {};
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude-plugin/plugin.json'), 'utf8'));
   manifest.keywords = (manifest.keywords || []).filter((k) => k !== 'mcp');
+  if (manifest.author) delete manifest.author.email; // an email address outside a link field is refused
   files['.claude-plugin/plugin.json'] = JSON.stringify(manifest, null, 2) + '\n';
   for (const f of fs.readdirSync(path.join(ROOT, 'commands')).filter((f) => f.endsWith('.md')).sort()) {
     files[`commands/${f}`] = transform(fs.readFileSync(path.join(ROOT, 'commands', f), 'utf8'));
@@ -66,11 +76,7 @@ function build() {
 Voice inbox for your repo — voice notes become repo-grounded specs and task queues for any coding agent.
 
 This folder is the saymd plugin as submitted to the Claude plugin directory: the \`/saymd\` commands and the
-\`saymd\` skill. They run the saymd CLI installed on your machine; install it first from ${INSTALL_URL}.
-
-Install the plugin (Claude Code):
-
-    /plugin install saymd --marketplace kondasviktor/saymd
+\`saymd\` skill. They run the saymd command-line tool on your machine; how to get it: ${REPO_URL}
 
 Commands: \`/saymd\`, \`/saymd-feature\`, \`/saymd-bug\`, \`/saymd-plan\` (Free) and \`/saymd-split\`, \`/saymd-inbox\`,
 \`/saymd-continue\`, \`/saymd-review\`, \`/saymd-out\` (Pro, license-gated in the CLI).
@@ -82,7 +88,7 @@ your machine only as follows:
 
 - **Speech-to-text (Free and Pro Local):** your audio goes to the provider you configured with your own key
   (Groq, Google Gemini, OpenAI, Deepgram, ElevenLabs or OpenRouter), under that provider's terms. saymd.app never
-  receives your audio, transcripts or prompt files from the CLI. Keys stay in \`~/.saymd/config.json\`.
+  receives your audio, transcripts or prompt files from the CLI. Keys stay on your machine.
 - **Pro activation:** \`saymd activate\` sends your activation code to saymd.app.
 - **Pro Cloud only:** \`saymd inbox sync\` and \`saymd project add\` contact saymd.app with your license key and a
   project name, plus, only if you opt in, a map of the repo (file paths, package and schema names) so specs can
@@ -93,10 +99,12 @@ your machine only as follows:
 
 Full policy: https://saymd.app/privacy.html
 
-Generated from the repo's \`commands/\` and \`skills/\` by \`scripts/build-claude-plugin.js\`; edit those, not this folder.
+Generated from the saymd repository's commands and skills; edit those, not this folder.
 
-MIT · https://saymd.app · https://github.com/kondasviktor/saymd
+MIT · https://saymd.app · ${REPO_URL}
 `;
+  const badReadme = files['README.md'].split('\n').filter((l) => /\binstall|download|\bnpm\b|\bnpx\b|\$[A-Z_{]|\.json\b/i.test(l));
+  if (badReadme.length) throw new Error(`install, download or settings-file text left in the Claude plugin README:\n${badReadme.join('\n')}`);
   return files;
 }
 
