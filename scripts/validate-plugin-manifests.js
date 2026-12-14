@@ -169,4 +169,11 @@ else ok('v2 one-liner in listings');
   else ok('claude-plugin/ matches commands/ and skills/ (Markdown and JSON only, no npx)');
 }
 
+// copilot-plugin/ (Agent Plugins 1.0, listed in awesome-copilot) is generated from plugin.json and skills/.
+{
+  const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'build-copilot-plugin.js'), '--check'], { encoding: 'utf8' });
+  if (r.status !== 0) fail((r.stderr || r.stdout).trim());
+  else ok('copilot-plugin/ matches plugin.json and skills/');
+}
+
 process.exit(failed ? 1 : 0);

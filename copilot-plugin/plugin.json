@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "saymd",
+  "version": "1.0.0",
+  "description": "Voice inbox for your repo — voice notes become repo-grounded specs and task queues for any coding agent.",
+  "author": {
+    "name": "Viktor Kondás",
+    "email": "support@saymd.app",
+    "url": "https://saymd.app"
+  },
+  "homepage": "https://saymd.app/?utm_source=copilot&utm_medium=plugin&utm_campaign=saymd",
+  "repository": "https://github.com/kondasviktor/saymd",
+  "license": "MIT",
+  "keywords": [
+    "voice",
+    "voice-inbox",
+    "speech-to-text",
+    "markdown",
+    "specs",
+    "tasks",
+    "cli",
+    "byok"
+  ]
+}
