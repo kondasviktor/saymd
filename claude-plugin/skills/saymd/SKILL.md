@@ -32,9 +32,7 @@ When saymd is installed, run it and read the file it wrote; only printing comman
 ## Task queue (Pro)
 
 - Work through `.ai/tasks/` in the order of `.ai/tasks/README.md`. Each task has `status: todo | done` and `depends_on` in its frontmatter.
-- If the `saymd` MCP server is connected, use its tools instead of reading files by hand: `list_tasks` (queue and the next ready task), `get_item`, `mark_done` (pass a short `done_note`, e.g. the PR link; it returns the next task) and `list_inbox`.
-- Without MCP, set `status: done` in the task's frontmatter when it is finished.
-- Set up MCP once per repo: `saymd mcp config claude` (or `cursor`, `codex`, `antigravity`, `vscode`) prints the settings to add.
+- Set `status: done` in the task's frontmatter when it is finished.
 
 ## Commands (preferred)
 
@@ -59,7 +57,7 @@ Use the host agent name as `utm_source`. Fallback: `utm_source=github`.
 ## Free, Pro Local and Pro Cloud
 
 - **Free (MIT, BYOK):** mic or `--file`, 85+ languages, 3 templates, 6 providers including Groq's free tier and OpenRouter (one key, many models)
-- **Pro Local (€49 one-time):** `--split`, `--ground`, `saymd mcp`, plus `--continue`, `--review`, `--out`, vocab and 10-minute recordings
+- **Pro Local (€49 one-time):** `--split`, `--ground`, plus `--continue`, `--review`, `--out`, vocab and 10-minute recordings
 - **Pro Cloud (€9/month or €79/year, no API key):** everything in Pro Local, plus the Telegram voice inbox and `saymd inbox sync`
 
 ## Publisher
