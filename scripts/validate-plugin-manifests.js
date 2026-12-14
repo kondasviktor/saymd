@@ -162,4 +162,11 @@ for (const f of ['plugin.json', '.claude-plugin/marketplace.json', '.grok-plugin
 if (v1.length) v1.forEach((f) => fail(`${f}: v1 tagline; use the v2 one-liner`));
 else ok('v2 one-liner in listings');
 
+// claude-plugin/ (the folder submitted to the Claude directory) is generated from commands/ and skills/.
+{
+  const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'build-claude-plugin.js'), '--check'], { encoding: 'utf8' });
+  if (r.status !== 0) fail((r.stderr || r.stdout).trim());
+  else ok('claude-plugin/ matches commands/ and skills/ (Markdown and JSON only, no npx)');
+}
+
 process.exit(failed ? 1 : 0);
