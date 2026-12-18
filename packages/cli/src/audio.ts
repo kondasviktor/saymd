@@ -1,9 +1,11 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { access } from 'node:fs/promises';
+import { access, open } from 'node:fs/promises';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stdin } from 'node:process';
+
+import { ffmpegPath, locateFfmpeg } from './local/ffmpeg.js';
 
 export interface AudioProbe {
   durationSeconds: number;
@@ -17,14 +19,17 @@ export function commandExists(cmd: string): boolean {
   return r.status === 0 && Boolean(r.stdout?.trim());
 }
 
+/** True when saymd can run an ffmpeg: SAYMD_FFMPEG, the system one, or the one saymd fetched. */
 export function ffmpegExists(): boolean {
-  return commandExists('ffmpeg');
+  try {
+    return locateFfmpeg().source !== 'missing';
+  } catch {
+    return false;
+  }
 }
 
 export async function normalizeAudio(inputPath: string): Promise<AudioProbe> {
-  if (!ffmpegExists()) {
-    throw new Error('ffmpeg not found. Install ffmpeg and run saymd doctor.');
-  }
+  ffmpegPath(); // throws a clear message when there is none
   const tempDir = await mkdtemp(join(tmpdir(), 'saymd-'));
   const outPath = join(tempDir, 'normalized.wav');
   await runFfmpeg([
@@ -39,26 +44,46 @@ export async function normalizeAudio(inputPath: string): Promise<AudioProbe> {
     'pcm_s16le',
     outPath,
   ]);
-  const duration = probeDuration(outPath);
+  const duration = await wavDurationSeconds(outPath);
   return { durationSeconds: duration, localPath: outPath, mimeType: 'audio/wav', tempDir };
 }
 
-function probeDuration(path: string): number {
-  const r = spawnSync(
-    'ffprobe',
-    ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', path],
-    { encoding: 'utf8' }
-  );
-  const sec = Number(r.stdout?.trim());
-  if (!Number.isFinite(sec) || sec <= 0) return 0;
-  return sec;
+/**
+ * Duration of a PCM WAV from its header (no ffprobe): data bytes ÷ byte rate. ffmpeg writing to a pipe or stopped
+ * early can leave the data size at 0 or 0xFFFFFFFF; then the rest of the file is the data. 0 when not a WAV.
+ */
+export async function wavDurationSeconds(path: string): Promise<number> {
+  const fh = await open(path, 'r');
+  try {
+    const { size } = await fh.stat();
+    const head = Buffer.alloc(Math.min(size, 65_536));
+    await fh.read(head, 0, head.length, 0);
+    if (head.length < 12 || head.toString('ascii', 0, 4) !== 'RIFF' || head.toString('ascii', 8, 12) !== 'WAVE') return 0;
+    let byteRate = 0;
+    let off = 12;
+    while (off + 8 <= head.length) {
+      const id = head.toString('ascii', off, off + 4);
+      const len = head.readUInt32LE(off + 4);
+      if (id === 'fmt ' && off + 16 <= head.length) byteRate = head.readUInt32LE(off + 16);
+      if (id === 'data') {
+        const start = off + 8;
+        const data = len === 0 || len === 0xffffffff || start + len > size ? size - start : len;
+        return byteRate > 0 ? data / byteRate : 0;
+      }
+      off += 8 + len + (len % 2);
+    }
+    return 0;
+  } finally {
+    await fh.close();
+  }
 }
 
 export async function recordMic(
   seconds: number,
   opts: { stopOnEnter?: boolean } = {}
 ): Promise<AudioProbe> {
-  if (!ffmpegExists()) throw new Error('ffmpeg not found.');
+  const ffmpeg = locateFfmpeg();
+  if (!ffmpeg.path) ffmpegPath();
   const tempDir = await mkdtemp(join(tmpdir(), 'saymd-rec-'));
   const outPath = join(tempDir, 'recording.wav');
   const platform = process.platform;
@@ -68,19 +93,20 @@ export async function recordMic(
   if (platform === 'darwin') {
     args = ['-y', '-f', 'avfoundation', '-i', ':0', '-t', String(seconds), '-ar', '16000', '-ac', '1', outPath];
   } else if (platform === 'linux') {
-    args = ['-y', '-f', 'alsa', '-i', 'default', '-t', String(seconds), '-ar', '16000', '-ac', '1', outPath];
+    // A saymd-fetched (BtbN) ffmpeg has pulse, not alsa; PipeWire desktops serve the Pulse API.
+    args = ['-y', '-f', ffmpeg.linuxMicInput, '-i', 'default', '-t', String(seconds), '-ar', '16000', '-ac', '1', outPath];
   } else {
     throw new Error('Recording supported on macOS and Linux only. Use WSL on Windows or pass --file.');
   }
 
   await runFfmpeg(args, { stopOnEnter });
 
-  const duration = probeDuration(outPath);
   try {
     await access(outPath);
   } catch {
     throw new Error('Recording failed — no audio file. Check microphone permission.');
   }
+  const duration = await wavDurationSeconds(outPath);
 
   return {
     durationSeconds: duration || 0.1,
@@ -95,7 +121,7 @@ export async function splitLongAudio(
   maxChunkSeconds = 600
 ): Promise<{ chunkPaths: string[]; tempDir: string; mimeType: string }> {
   const tempDir = await mkdtemp(join(tmpdir(), 'saymd-chunks-'));
-  const duration = probeDuration(inputPath);
+  const duration = await wavDurationSeconds(inputPath);
   if (duration <= maxChunkSeconds) {
     return { chunkPaths: [inputPath], tempDir, mimeType: 'audio/wav' };
   }
@@ -127,7 +153,7 @@ export async function splitLongAudio(
 
 function runFfmpeg(args: string[], opts: { stopOnEnter?: boolean } = {}): Promise<void> {
   return new Promise((resolve, reject) => {
-    const proc = spawn('ffmpeg', args, { stdio: ['pipe', 'ignore', 'pipe'] });
+    const proc = spawn(ffmpegPath(), args, { stdio: ['pipe', 'ignore', 'pipe'] });
     let err = '';
     let stoppedEarly = false;
     proc.stderr?.on('data', (d) => {
@@ -182,6 +208,12 @@ export async function cleanupAudio(probe: AudioProbe | undefined): Promise<void>
 
 export function micBackendHint(): string {
   if (process.platform === 'darwin') return 'avfoundation (:0 default mic)';
-  if (process.platform === 'linux') return 'alsa default';
+  if (process.platform === 'linux') {
+    try {
+      return `${locateFfmpeg().linuxMicInput} default`;
+    } catch {
+      return 'alsa default';
+    }
+  }
   return 'unsupported — use --file or WSL';
 }

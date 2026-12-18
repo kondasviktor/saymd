@@ -2,7 +2,8 @@ import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { SAYMD_DIR, type SaymdConfig } from '../config.js';
-import { checkDiskSpace, confirmDownload, downloadVerified, isInstalled, type DownloadSpec } from './downloads.js';
+import { downloadVerified, fetchNeeds, isInstalled, type DownloadSpec, type Need } from './downloads.js';
+import { ffmpegNeeds, ffmpegReport, removeManagedFfmpeg } from './ffmpeg.js';
 import { engineInstalled, installEngine, unsupportedPlatformMessage } from './engine.js';
 import {
   DEFAULT_LOCAL_MODEL,
@@ -37,28 +38,47 @@ export async function modelInstalled(model: LocalModel): Promise<boolean> {
   return isInstalled(spec(model));
 }
 
-/**
- * Make sure the engine and `model` are on disk before anything is recorded. `explicit` (saymd models pull) skips
- * the consent question; a run asks once in a terminal, proceeds in an agent, and refuses with SAYMD_NO_DOWNLOAD.
- */
-export async function ensureLocalReady(model: LocalModel, opts: { explicit?: boolean } = {}): Promise<void> {
+/** What local transcription with `model` still has to fetch: the engine and/or the model. */
+export async function localNeeds(model: LocalModel): Promise<Need[]> {
   if (!process.env.SAYMD_LOCAL_ENGINE && !enginePlatformPackage()) throw new Error(unsupportedPlatformMessage());
-  const needEngine = !(await engineInstalled());
-  const needModel = !(await modelInstalled(model));
-  if (!needEngine && !needModel) return;
+  const needs: Need[] = [];
+  if (!(await engineInstalled())) {
+    needs.push({
+      what: 'the local speech engine',
+      bytes: ENGINE.approxBytes,
+      dir: SAYMD_DIR,
+      pullCommand: 'saymd models pull',
+      local: true,
+      fetch: installEngine,
+    });
+  }
+  if (!(await modelInstalled(model))) {
+    needs.push({
+      what: `model ${model.id}`,
+      bytes: model.bytes,
+      dir: MODELS_DIR,
+      pullCommand: 'saymd models pull',
+      local: true,
+      fetch: () => downloadVerified(spec(model)),
+    });
+  }
+  return needs;
+}
 
-  const bytes = (needModel ? model.bytes : 0) + (needEngine ? ENGINE.approxBytes : 0);
-  const what =
-    needModel && needEngine
-      ? `the local speech engine and model ${model.id}`
-      : needModel
-        ? `local speech model ${model.id}`
-        : 'the local speech engine';
-  if (!opts.explicit) await confirmDownload(what, bytes, '~/.saymd');
-  if (needModel) await checkDiskSpace(MODELS_DIR, model.bytes);
-  if (needEngine) await installEngine();
-  if (needModel) await downloadVerified(spec(model));
-  process.stderr.write(`Local speech ready: ${model.id} (audio stays on this machine).\n`);
+/**
+ * Make sure everything a run needs is on disk before anything is recorded: ffmpeg (when none is installed) and, for
+ * local transcription, the engine and `model`. One question for all of it; `explicit` (saymd models pull) skips it,
+ * an agent run proceeds with one line, SAYMD_NO_DOWNLOAD refuses.
+ */
+export async function ensureRunReady(model: LocalModel | undefined, opts: { explicit?: boolean } = {}): Promise<void> {
+  const local = model ? await localNeeds(model) : [];
+  await fetchNeeds([...ffmpegNeeds(), ...local], opts);
+  if (model && local.length) process.stderr.write(`Local speech ready: ${model.id} (audio stays on this machine).\n`);
+}
+
+/** Engine and model only (kept for setup). */
+export async function ensureLocalReady(model: LocalModel, opts: { explicit?: boolean } = {}): Promise<void> {
+  await ensureRunReady(model, opts);
 }
 
 /** `saymd models [list|pull [id]|remove <id>]` */
@@ -77,7 +97,20 @@ export async function runModels(args: string[], config: SaymdConfig): Promise<nu
       }
       console.log(`  ${m.id === current ? '*' : ' '} ${m.id.padEnd(24)} ${formatBytes(m.bytes).padStart(7)}  ${state.padEnd(13)}  ${m.note}`);
     }
-    console.log(`\n* used for local runs. Fetch: saymd models pull [id] · pick: saymd config set provider local, then saymd config set model <id>`);
+    const ff = ffmpegReport();
+    const ffLine = ff.found ? (ff.source === 'saymd' ? 'fetched by saymd (~/.saymd/bin)' : ff.source === 'env' ? 'SAYMD_FFMPEG' : 'system') : ff.fetchable ? 'not installed — fetched on first run' : 'not installed';
+    console.log(`\n  ffmpeg: ${ffLine}`);
+    console.log(`\n* used for local runs. Fetch: saymd models pull [id|ffmpeg] · pick: saymd config set provider local, then saymd config set model <id>`);
+    return 0;
+  }
+  if (sub === 'pull' && id === 'ffmpeg') {
+    const needs = ffmpegNeeds();
+    if (!needs.length) {
+      const ff = ffmpegReport();
+      console.log(ff.found ? `ffmpeg is already available (${ff.source}).` : 'No ffmpeg build for this platform. Install ffmpeg yourself.');
+      return ff.found ? 0 : 1;
+    }
+    await fetchNeeds(needs, { explicit: true });
     return 0;
   }
   if (sub === 'pull') {
@@ -86,7 +119,11 @@ export async function runModels(args: string[], config: SaymdConfig): Promise<nu
       console.error(`Unknown local model: ${id}. Local models: ${localModelIds().join(', ')}`);
       return 1;
     }
-    await ensureLocalReady(model, { explicit: true });
+    await ensureRunReady(model, { explicit: true });
+    return 0;
+  }
+  if (sub === 'remove' && id === 'ffmpeg') {
+    console.log((await removeManagedFfmpeg()) ? 'Removed the ffmpeg saymd fetched.' : 'saymd has not fetched an ffmpeg; nothing to remove.');
     return 0;
   }
   if (sub === 'remove') {
@@ -99,6 +136,6 @@ export async function runModels(args: string[], config: SaymdConfig): Promise<nu
     console.log(`Removed ${model.id} (${formatBytes(model.bytes)}).`);
     return 0;
   }
-  console.error('Usage: saymd models [list] | saymd models pull [id] | saymd models remove <id>');
+  console.error('Usage: saymd models [list] | saymd models pull [id|ffmpeg] | saymd models remove <id|ffmpeg>');
   return 1;
 }

@@ -73,3 +73,60 @@ export function formatBytes(bytes: number): string {
   if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
   return `${Math.round(bytes / 1e6)} MB`;
 }
+
+/**
+ * Static ffmpeg, fetched into ~/.saymd/bin only when no ffmpeg is installed (docs/zero-config-spike.md §4).
+ * It is a separate GPL program that saymd downloads and runs; it is never part of the npm package.
+ * `urls` are tried in order (room for a saymd mirror in front of the upstream URL); the SHA-256 is the upstream one.
+ */
+export interface FfmpegBuild {
+  urls: string[];
+  bytes: number;
+  sha256: string;
+  archive: 'zip' | 'tar.xz';
+  source: string;
+  /** The mic input this build was compiled with (BtbN Linux builds have pulse, not alsa). */
+  micInput: 'avfoundation' | 'pulse';
+}
+
+const RIEDL = 'https://ffmpeg.martin-riedl.de/download/macos';
+const BTBN = 'https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-17-12-44';
+
+const FFMPEG_BUILDS: Record<string, FfmpegBuild> = {
+  'darwin-arm64': {
+    urls: [`${RIEDL}/arm64/1795207104_9.1/ffmpeg.zip`],
+    bytes: 28_623_086,
+    sha256: '1f66e9a690a7f1c9e60b012379f8869c11818d1797f45b21dbb2f2564ba61ae1',
+    archive: 'zip',
+    source: 'ffmpeg 9.1, signed build by Martin Riedl (ffmpeg.martin-riedl.de), GPL',
+    micInput: 'avfoundation',
+  },
+  'darwin-x64': {
+    urls: [`${RIEDL}/amd64/1795212433_9.1/ffmpeg.zip`],
+    bytes: 34_064_287,
+    sha256: '35b3d82cccc2c1d644d49d15f5e57eb913a08ef68f798042c90eecec62c51f1e',
+    archive: 'zip',
+    source: 'ffmpeg 9.1, signed build by Martin Riedl (ffmpeg.martin-riedl.de), GPL',
+    micInput: 'avfoundation',
+  },
+  'linux-x64': {
+    urls: [`${BTBN}/ffmpeg-n9.1-54-gc04ebf51dc-linux64-gpl-9.1.tar.xz`],
+    bytes: 64_495_584,
+    sha256: 'a1ca783619386ba677bc751b77d3835588e7f8a501004ca20d3fb241f8c9d3e6',
+    archive: 'tar.xz',
+    source: 'ffmpeg n9.1, BtbN/FFmpeg-Builds (github.com/BtbN/FFmpeg-Builds), GPL',
+    micInput: 'pulse',
+  },
+  'linux-arm64': {
+    urls: [`${BTBN}/ffmpeg-n9.1-54-gc04ebf51dc-linuxarm64-gpl-9.1.tar.xz`],
+    bytes: 54_379_224,
+    sha256: '4d4aea8b6fd60129d610cc35db1de624ead05fc1f4d9cb50952df9c09fcb1d8a',
+    archive: 'tar.xz',
+    source: 'ffmpeg n9.1, BtbN/FFmpeg-Builds (github.com/BtbN/FFmpeg-Builds), GPL',
+    micInput: 'pulse',
+  },
+};
+
+export function ffmpegBuild(platform = process.platform, arch = process.arch): FfmpegBuild | undefined {
+  return FFMPEG_BUILDS[`${platform}-${arch}`];
+}
