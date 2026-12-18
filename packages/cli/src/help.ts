@@ -62,8 +62,8 @@ You pay the speech-to-text provider on your own account.
   Groq                     start here — free tier, no card
   Gemini                   most accurate across 85+ languages
   OpenAI                   gpt-transcribe
-  Deepgram                 speech-to-text only
-  ElevenLabs               speech-to-text only (Scribe v3)
+  Deepgram                 speech-to-text only (your coding agent structures the spec)
+  ElevenLabs               speech-to-text only (Scribe v3; same)
   OpenRouter               one key for many models: --model google/gemini-3.5-transcribe,
                            elevenlabs/scribe-v2, openai/gpt-transcribe …
 
@@ -71,6 +71,15 @@ You pay the speech-to-text provider on your own account.
   saymd config             show current provider (never prints the key)
   saymd config set provider openai
   saymd config set model elevenlabs/scribe-v2   (per provider; default resets)
+
+Who writes the spec
+───────────────────
+  auto (default)           your LLM key when one is set, otherwise your coding agent:
+                           saymd writes a draft (transcript + instructions) and the agent
+                           running saymd rewrites it into the spec, checking names in the repo
+  --structure agent        always hand the draft to the agent (no LLM call)
+  --structure llm          always structure with your key
+  saymd config set structure <auto|llm|agent>
 
 Pro Local — your own key, on this machine
 ─────────────────────────────────────────
@@ -130,6 +139,7 @@ Usage
   saymd setup | doctor | help | config | --version
   saymd config set provider <groq|gemini|openai|deepgram|elevenlabs|openrouter>
   saymd config set model <model-id|default>
+  saymd config set structure <auto|llm|agent>
   saymd activate <activation-code>   # downloads Pro into ~/.saymd automatically
   saymd mcp [--root dir] [--check]   # Pro: MCP server for agents (stdio)
   saymd mcp config [claude|cursor|codex|antigravity|vscode]   # agent settings for the MCP server
@@ -147,7 +157,10 @@ Free options
                         Free default/max: ${FREE_MAX_SECONDS}s per recording
                         Pro default: 120s, max ${PRO_MAX_MIC_SECONDS / 60} min per recording
   --file path           mp3, m4a, wav, ogg, opus, flac, webm, aiff, caf, mp4, mov
-  --raw | --stdout | --clipboard | --json | --diff | --dry-run
+  --structure MODE      auto (default): your LLM key if set, else a draft for your coding agent
+                        agent: always write a draft · llm: always structure with your key
+  --raw                 print the transcript only (no structuring, no LLM key needed)
+  --stdout | --clipboard | --json | --diff | --dry-run
 
 Pro options → ${PRO_URL}
   --continue [file]     merge new speech into an existing spec

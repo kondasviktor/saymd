@@ -39,6 +39,15 @@ export function resolveCompilerProvider(sttProvider: SttProviderId, keys: Provid
   );
 }
 
+/** True when structuring can run with an LLM: resolveCompilerProvider finds a provider and it has a key. */
+export function hasCompilerKey(sttProvider: SttProviderId, keys: ProviderKeys, preferred?: CompilerProviderId): boolean {
+  try {
+    return Boolean(resolveCompilerApiKey(resolveCompilerProvider(sttProvider, keys, preferred), keys));
+  } catch {
+    return false;
+  }
+}
+
 export function resolveCompilerApiKey(compilerProvider: CompilerProviderId, keys: ProviderKeys): string | undefined {
   return keys[compilerProvider]?.trim() || undefined;
 }

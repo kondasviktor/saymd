@@ -1,4 +1,4 @@
-import type { SaymdSections, SttProviderId, TemplateId } from '@saymd/core';
+import type { SaymdSections, StructureMode, SttProviderId, TemplateId } from '@saymd/core';
 
 export { sectionsSchema } from '@saymd/core';
 export type { SaymdSections, TemplateId } from '@saymd/core';
@@ -31,6 +31,8 @@ export interface SaymdResult {
   summary?: string;
   /** Pro --ground: @path check against disk. */
   paths?: PathSummary;
+  /** Agent structuring mode: `markdown` is a draft (transcript + brief) for the coding agent to structure. */
+  draft?: boolean;
 }
 
 export interface CliOptions {
@@ -43,6 +45,8 @@ export interface CliOptions {
   lang?: string;
   outLang?: string;
   raw: boolean;
+  /** --structure: who writes the spec (default auto: the LLM when a key resolves, else the coding agent). */
+  structure?: StructureMode;
   stdout: boolean;
   clipboard: boolean;
   json: boolean;

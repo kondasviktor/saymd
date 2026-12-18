@@ -26,6 +26,7 @@ export {
   compilerKeyEnvName,
   createJsonLlm,
   getCompiler,
+  hasCompilerKey,
   resolveCompilerApiKey,
   resolveCompilerProvider,
   structureTranscript,
@@ -38,4 +39,6 @@ export { parseMarkdownSections, sectionsToMarkdown } from './markdown.js';
 export { normalizeKnownAsr } from './asr-normalize.js';
 export { polishStructuredSections, polishTaskSections, recoverContextFromTranscript } from './structure-polish.js';
 export { compileSpec, renderSpec, transcribeAudio } from './pipeline.js';
+export { agentStructuringBrief, isDraft, isStructureMode, renderDraft, STRUCTURE_MODES, templateHeadings } from './draft.js';
+export type { DraftOptions, StructureMode } from './draft.js';
 export type { CompiledSpec, TranscribeAudioOptions, TranscribedAudio } from './pipeline.js';
