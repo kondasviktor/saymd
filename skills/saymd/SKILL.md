@@ -9,6 +9,15 @@ Voice note → structured Markdown spec or ordered task files in this repo → i
 
 Run the local Free MIT CLI (`npx saymd@1.1.0`). With no API key the CLI transcribes on this machine, and the audio never leaves it. With a key, audio goes only to the speech-to-text provider the user configured (**BYOK**; Groq has a free tier with no card). Never transcribe audio inside the agent: the CLI transcribes. With no LLM key the CLI writes a draft and you structure that text (step 5).
 
+## Data and privacy
+
+Tell the user these before the first run if they ask what happens to their data:
+
+- **No key (local):** audio and transcripts stay on this machine. The first local run fetches the speech engine, a speech model (about 574 MB) and, only if the machine has none, the ffmpeg audio tool, once each; after that it runs offline.
+- **With a speech-to-text key:** audio goes only to the provider the user configured, under that provider's terms. Keys are stored in the user's local saymd config, never sent to saymd.
+- **Telegram voice inbox (opt-in):** voice notes sent to the saymd bot are transcribed by the saymd service; the audio is not stored, and a note is deleted once synced or after 30 days. Activation and `saymd inbox sync` send the license key and a project name the user chooses; a map of the repo's file names is sent only if the user opts in.
+- saymd collects no analytics or telemetry. The full privacy policy is linked from the plugin listing.
+
 ## When to use
 
 - The user wants to dictate a feature, bug fix or implementation plan
