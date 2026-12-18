@@ -4,15 +4,19 @@ import { join } from 'node:path';
 
 import { createJsonLlm, STT_PROVIDER_IDS, type ProviderKeys, type StructureMode, type SttProviderId } from '@saymd/core';
 
+import type { CliSttProvider } from './types.js';
+
 export const SAYMD_DIR = join(homedir(), '.saymd');
 export const CONFIG_PATH = join(SAYMD_DIR, 'config.json');
 export const STATE_PATH = join(SAYMD_DIR, 'state.json');
 export const LICENSE_PATH = join(SAYMD_DIR, 'license.json');
 
+export type { CliSttProvider };
+
 export interface SaymdConfig {
-  provider?: SttProviderId;
-  /** Per-provider STT model override, set with `saymd config set model <id>`. */
-  models?: Partial<Record<SttProviderId, string>>;
+  provider?: CliSttProvider;
+  /** Per-provider STT model override, set with `saymd config set model <id>` (`local`: a local model id). */
+  models?: Partial<Record<CliSttProvider, string>>;
   groqApiKey?: string;
   geminiApiKey?: string;
   openaiApiKey?: string;
@@ -91,10 +95,53 @@ export function isSttProviderId(value: string): value is SttProviderId {
   return (STT_PROVIDER_IDS as string[]).includes(value);
 }
 
-export function resolveProvider(config: SaymdConfig, cliOverride?: SttProviderId): SttProviderId {
-  if (cliOverride) return cliOverride;
-  if (config.provider && isSttProviderId(config.provider)) return config.provider;
-  return 'gemini';
+export function isCliSttProvider(value: string): value is CliSttProvider {
+  return value === 'local' || isSttProviderId(value);
+}
+
+/** Cloud providers tried when none is configured: Gemini first (the 1.0 default), then setup's order. */
+const KEY_PREFERENCE: SttProviderId[] = ['gemini', ...STT_PROVIDER_IDS.filter((id) => id !== 'gemini')];
+
+export interface ProviderChoice {
+  provider: CliSttProvider;
+  /** One stderr line when the configured provider has no key and another was used instead. */
+  notice?: string;
+}
+
+/**
+ * Who transcribes this take. Missing keys never fail unless a keyed provider was asked for with --provider:
+ * 1. --provider (a cloud id without its key fails later, as before)
+ * 2. config.provider with a key
+ * 3. config.provider = local
+ * 4. any cloud key, Gemini first
+ * 5. local Whisper
+ */
+export function resolveProviderChoice(config: SaymdConfig, cliOverride?: CliSttProvider): ProviderChoice {
+  if (cliOverride) return { provider: cliOverride };
+  const configured = config.provider;
+  if (configured && isSttProviderId(configured) && resolveSttApiKey(configured, config)) return { provider: configured };
+  if (configured === 'local') return { provider: 'local' };
+  const keyed = KEY_PREFERENCE.find((id) => resolveSttApiKey(id, config));
+  const missing = configured && isSttProviderId(configured) ? `No ${sttKeyEnvName(configured)}` : undefined;
+  if (keyed) {
+    return { provider: keyed, notice: missing ? `${missing} — using ${keyed} instead.` : undefined };
+  }
+  return {
+    provider: 'local',
+    notice: missing ? `${missing} — transcribing locally instead. Add a key for best accuracy: saymd setup` : undefined,
+  };
+}
+
+export function resolveProvider(config: SaymdConfig, cliOverride?: CliSttProvider): CliSttProvider {
+  return resolveProviderChoice(config, cliOverride).provider;
+}
+
+/**
+ * Core APIs that pick the structuring LLM take a speech provider. Local Whisper is transcription-only, like
+ * Deepgram, so it stands in as one: the LLM is then whichever Gemini, OpenAI, OpenRouter or Groq key exists.
+ */
+export function compilerBase(provider: CliSttProvider): SttProviderId {
+  return provider === 'local' ? 'deepgram' : provider;
 }
 
 export function resolveGeminiKey(config: SaymdConfig): string | undefined {
@@ -162,10 +209,10 @@ export function resolveTextApiKey(config: SaymdConfig): string | undefined {
  * The LLM Pro's own features use (--continue, --review, --out): the structuring provider of the configured
  * speech provider, so OpenRouter, Groq, Gemini or OpenAI all work. `apiKey` (Gemini/OpenAI) stays for older Pro.
  */
-export function resolveProLlm(config: SaymdConfig, provider: SttProviderId): { llm?: (prompt: string) => Promise<string>; apiKey?: string } {
+export function resolveProLlm(config: SaymdConfig, provider: CliSttProvider): { llm?: (prompt: string) => Promise<string>; apiKey?: string } {
   const apiKey = resolveTextApiKey(config);
   try {
-    return { llm: createJsonLlm(provider, providerKeys(config)).llm, apiKey };
+    return { llm: createJsonLlm(compilerBase(provider), providerKeys(config)).llm, apiKey };
   } catch {
     return { apiKey };
   }

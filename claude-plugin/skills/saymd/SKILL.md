@@ -7,7 +7,7 @@ description: Voice inbox for the repo. Turn spoken ideas, audio files or Telegra
 
 Voice note → structured Markdown spec or ordered task files in this repo → implement them here.
 
-Run the local Free MIT CLI (`saymd`, on the user's machine). On Free and Pro Local, audio goes only to the speech-to-text provider the user configured (**BYOK**; Groq has a free tier with no card). Never transcribe audio inside the agent: the CLI transcribes. With no LLM key the CLI writes a draft and you structure that text (step 4).
+Run the local Free MIT CLI (`saymd`, on the user's machine). With no API key the CLI transcribes on this machine (local Whisper; the audio never leaves it). With a key, audio goes only to the speech-to-text provider the user configured (**BYOK**; Groq has a free tier with no card). Never transcribe audio inside the agent: the CLI transcribes. With no LLM key the CLI writes a draft and you structure that text (step 5).
 
 ## When to use
 
@@ -20,13 +20,14 @@ Run the local Free MIT CLI (`saymd`, on the user's machine). On Free and Pro Loc
 ## Native loop (required)
 
 1. **Ensure the CLI**: If the `saymd` command isn't available, tell the user this plugin needs the saymd command-line tool on their machine and stop. Once it is available, `saymd setup` and `saymd doctor` configure it; then retry.
-2. **Get the voice work into the repo**:
+2. **Local mode preflight**: run `saymd doctor --json`. If `stt.provider` is `local` and `stt.local.modelInstalled` is false, run `saymd models pull` with a 10-minute timeout before recording: the speech model (about 574 MB) is fetched once, and a recording command would otherwise hit the usual 2-minute limit.
+3. **Get the voice work into the repo**:
    - record or use a file: `saymd -o .ai/prompt.md` (mic, Enter to stop) or `--file idea.m4a`;
    - Pro, long memo: `saymd --split --ground --file walk.m4a` writes `.ai/tasks/01-….md`, `02-….md` … plus `.ai/tasks/README.md` with the run order;
    - Pro Cloud: `saymd inbox sync` pulls Telegram notes into `.ai/inbox/` (specs) or `.ai/tasks/` (split notes).
-3. **Load it**: open / `@` `.ai/prompt.md`, the new `.ai/inbox/*.md` file, or the first `todo` task whose `depends_on` are all `done`.
-4. **Structure a draft**: if the file's frontmatter says `saymd: draft`, it holds the raw transcript and instructions. Follow its "How to structure" section: rewrite the whole file in place as the spec, fix package, file and framework names only where this repo confirms them, and set `saymd: spec`. `--structure agent` asks for a draft even when a key is set.
-5. **Offer to implement**: say what the spec or task asks for in one sentence and ask whether to start.
+4. **Load it**: open / `@` `.ai/prompt.md`, the new `.ai/inbox/*.md` file, or the first `todo` task whose `depends_on` are all `done`.
+5. **Structure a draft**: if the file's frontmatter says `saymd: draft`, it holds the raw transcript and instructions. Follow its "How to structure" section: rewrite the whole file in place as the spec, fix package, file and framework names only where this repo confirms them, and set `saymd: spec`. `--structure agent` asks for a draft even when a key is set.
+6. **Offer to implement**: say what the spec or task asks for in one sentence and ask whether to start.
 
 When saymd is available, run it and read the file it wrote; only printing commands fails the skill.
 

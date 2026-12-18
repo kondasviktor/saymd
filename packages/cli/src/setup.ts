@@ -4,7 +4,10 @@ import { stdin as input, stdout as output } from 'node:process';
 import { promisify } from 'node:util';
 
 import { printNextAfterSetup } from './help.js';
+import { ensureLocalReady, resolveLocalModel } from './local/models.js';
+import { formatBytes, getLocalModel, localModelIds } from './local/manifest.js';
 import {
+  isCliSttProvider,
   loadConfig,
   resolveGeminiKey,
   resolveGroqKey,
@@ -222,8 +225,26 @@ Then run: saymd doctor
 export async function runSetup(): Promise<void> {
   const config = await loadConfig();
   const providers = listProviders();
+  const localModel = resolveLocalModel(config);
 
-  console.log('saymd setup — Bring Your Own Key (BYOK)\n');
+  console.log('saymd setup\n');
+  console.log('How should saymd transcribe?\n');
+  console.log(`  1. Local — no account, audio stays on this machine (~${formatBytes(localModel.bytes)} one-time download)`);
+  console.log('  2. Cloud key — best accuracy (Groq free tier, no card)\n');
+  const first = createInterface({ input, output });
+  const mode = (await first.question('Choice [1]: ')).trim();
+  first.close();
+  if (mode !== '2') {
+    config.provider = 'local';
+    await saveConfig(config);
+    console.log(`\nTranscribing locally with ${localModel.id}. Keys you saved earlier are kept (switch back: saymd setup).`);
+    await ensureLocalReady(localModel, { explicit: true });
+    console.log('Without an LLM key your coding agent structures each draft; add one any time with saymd setup → 2.');
+    printNextAfterSetup('local');
+    return;
+  }
+
+  console.log('\nBring Your Own Key (BYOK)');
   console.log('Keys stay on your machine (~/.saymd/config.json mode 0600, or env). saymd never uploads them.\n');
   console.log('Choose your speech-to-text provider:\n');
   const recommendedIdx = Math.max(0, providers.findIndex((p) => p.id === RECOMMENDED_PROVIDER));
@@ -335,8 +356,8 @@ export async function runConfigShow(): Promise<void> {
   const eleven = env('ELEVENLABS_API_KEY') || flag(config.elevenlabsApiKey) || 'not set';
   const openrouter = env('OPENROUTER_API_KEY') || flag(config.openrouterApiKey) || 'not set';
   const providerId = resolveProvider(config);
-  const model = resolveSttModel(providerId, config.models);
-  console.log(`provider:   ${config.provider ?? 'gemini (default)'}
+  const model = providerId === 'local' ? resolveLocalModel(config).id : resolveSttModel(providerId, config.models);
+  console.log(`provider:   ${config.provider ? config.provider : `${providerId} (no provider set: ${providerId === 'local' ? 'no key found' : 'first key found'})`}
 model:      ${model}${config.models?.[providerId] ? ' (config)' : ''}
 structure:  ${config.structure ?? 'auto (default)'}
 config:     ~/.saymd/config.json
@@ -347,7 +368,7 @@ DEEPGRAM:   ${deepgram}
 ELEVENLABS: ${eleven}
 OPENROUTER: ${openrouter}
 
-Change provider: saymd config set provider openai
+Change provider: saymd config set provider openai   (or local: no key)
 Change model:    saymd config set model <model-id>
 Structuring:     saymd config set structure <auto|llm|agent>
 Re-enter keys:   saymd setup`);
@@ -356,17 +377,33 @@ Re-enter keys:   saymd setup`);
 export async function runConfigSet(key: string, value: string): Promise<void> {
   const config = await loadConfig();
   if (key === 'provider') {
-    if (!(STT_PROVIDER_IDS as string[]).includes(value)) {
-      console.error(`Provider must be: ${STT_PROVIDER_IDS.join(', ')}`);
+    if (!isCliSttProvider(value)) {
+      console.error(`Provider must be: local, ${STT_PROVIDER_IDS.join(', ')}`);
       process.exit(1);
     }
-    config.provider = value as SttProviderId;
+    config.provider = value;
     await saveConfig(config);
-    console.log(`Default provider set to ${value}.`);
+    console.log(
+      value === 'local'
+        ? `Default provider set to local: Whisper on this machine (${resolveLocalModel(config).id}), no key.`
+        : `Default provider set to ${value}.`
+    );
+    return;
+  }
+  if (key === 'model' && resolveProvider(config) === 'local') {
+    const models = { ...(config.models ?? {}) };
+    if (value === 'default') delete models.local;
+    else if (!getLocalModel(value)) {
+      console.error(`Local models: ${localModelIds().join(', ')}`);
+      process.exit(1);
+    } else models.local = value;
+    config.models = models;
+    await saveConfig(config);
+    console.log(`Local model set to ${resolveLocalModel(config).id}. Fetch it now (optional): saymd models pull`);
     return;
   }
   if (key === 'model') {
-    const providerId = resolveProvider(config);
+    const providerId = resolveProvider(config) as SttProviderId;
     const models = { ...(config.models ?? {}) };
     if (value === 'default') {
       delete models[providerId];

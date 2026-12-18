@@ -20,14 +20,18 @@ import {
   type SttProviderId,
 } from '@saymd/core';
 import {
+  compilerBase,
   loadVocab,
   resolveSttApiKey,
   loadConfig,
   providerKeys,
-  resolveProvider,
+  resolveProviderChoice,
   resolveProLlm,
   sttKeyEnvName,
+  type CliSttProvider,
 } from './config.js';
+import { ensureLocalReady, resolveLocalModel } from './local/models.js';
+import type { LocalModel } from './local/manifest.js';
 import { resolveUserPath } from './paths.js';
 import { structureForRun, type ResolvedStructure } from './structure.js';
 import type { CliOptions, PathSummary, SaymdResult, SaymdSections, SplitTask } from './types.js';
@@ -47,26 +51,43 @@ function printFreeDurationHint(): void {
   );
 }
 
+/** "Groq", "Gemini" … or "Local Whisper". */
+export function cliProviderLabel(id: CliSttProvider): string {
+  return id === 'local' ? 'Local Whisper' : providerLabel(id);
+}
+
 export async function runPipeline(opts: CliOptions, cwd: string): Promise<SaymdResult> {
   const config = await loadConfig();
-  const providerId = resolveProvider(config, opts.provider);
-  const provider = getProvider(providerId);
-  const sttApiKey = resolveSttApiKey(providerId, config);
-  if (!sttApiKey) {
-    throw new Error(`${sttKeyEnvName(providerId)} not set. Run: saymd setup`);
-  }
-  const sttModel = resolveSttModel(providerId, config.models, opts.model);
-  if (!isKnownModel(providerId, sttModel)) {
-    process.stderr.write(
-      `Note: ${sttModel} isn't a model saymd knows for ${providerLabel(providerId)} — trying it anyway; cost estimate uses the default rate.\n`
-    );
+  const choice = resolveProviderChoice(config, opts.provider);
+  if (choice.notice) process.stderr.write(choice.notice + '\n');
+  const providerId = choice.provider;
+  // Cloud: the provider and its key. Local: the model on this machine (no key, $0).
+  let cloud: { provider: ReturnType<typeof getProvider>; apiKey: string; model: string } | undefined;
+  let localModel: LocalModel | undefined;
+  if (providerId === 'local') {
+    localModel = resolveLocalModel(config, opts.model);
+  } else {
+    const sttApiKey = resolveSttApiKey(providerId, config);
+    if (!sttApiKey) {
+      throw new Error(`${sttKeyEnvName(providerId)} not set. Run: saymd setup`);
+    }
+    const sttModel = resolveSttModel(providerId, config.models, opts.model);
+    if (!isKnownModel(providerId, sttModel)) {
+      process.stderr.write(
+        `Note: ${sttModel} isn't a model saymd knows for ${providerLabel(providerId)} — trying it anyway; cost estimate uses the default rate.\n`
+      );
+    }
+    cloud = { provider: getProvider(providerId), apiKey: sttApiKey, model: sttModel };
   }
 
   // Who writes the spec. Decided (and Pro flags without an LLM key refused) before anything is recorded.
   // --raw never structures, so it needs no LLM key.
   const structure: ResolvedStructure | undefined = opts.raw
     ? undefined
-    : structureForRun(opts, config.structure, providerId, providerKeys(config));
+    : structureForRun(opts, config.structure, compilerBase(providerId), providerKeys(config));
+
+  // Fetch the engine and model (asked once in a terminal) before the user speaks, not after.
+  if (localModel) await ensureLocalReady(localModel);
 
   const projectCfg = await import('./config.js').then((m) => m.loadProjectConfig(cwd));
   // A project's "out" (Pro) translates the LLM's spec; a draft is structured by the agent in the spoken language.
@@ -142,30 +163,43 @@ export async function runPipeline(opts: CliOptions, cwd: string): Promise<SaymdR
 
   let chunkTemp: string | undefined;
   try {
-    const { chunkPaths, tempDir } = await splitLongAudio(probe.localPath);
-    chunkTemp = tempDir !== probe.tempDir ? tempDir : undefined;
+    let transcript: { text: string; language?: string; model: string };
+    let estimatedCostUsd = 0;
+    if (localModel) {
+      // whisper.cpp windows long audio itself, so Pro's long files need no chunking here.
+      process.stderr.write(`Transcribing locally (${localModel.id})…\n`);
+      const { transcribeLocal } = await import('./local/transcriber.js');
+      transcript = await transcribeLocal({ wavPath: probe.localPath, model: localModel, lang, durationSeconds: probe.durationSeconds });
+    } else {
+      const { provider, apiKey, model } = cloud!;
+      const { chunkPaths, tempDir } = await splitLongAudio(probe.localPath);
+      chunkTemp = tempDir !== probe.tempDir ? tempDir : undefined;
 
-    // Pro vocabulary also biases recognition where the provider supports it.
-    const sttVocab = isPro ? vocab : [];
-    process.stderr.write(`Transcribing via ${providerLabel(providerId)} (${sttModel})…\n`);
-    const transcript =
-      chunkPaths.length > 1
-        ? await provider.chunkAndTranscribe(sttApiKey, chunkPaths, probe.mimeType, lang, sttModel, sttVocab)
-        : await provider.transcribeFile(sttApiKey, {
-            localPath: probe.localPath,
-            mimeType: probe.mimeType,
-            lang,
-            durationSeconds: probe.durationSeconds,
-            model: sttModel,
-            vocabulary: sttVocab,
-          });
+      // Pro vocabulary also biases recognition where the provider supports it.
+      const sttVocab = isPro ? vocab : [];
+      process.stderr.write(`Transcribing via ${providerLabel(provider.id)} (${model})…\n`);
+      const cloudTranscript =
+        chunkPaths.length > 1
+          ? await provider.chunkAndTranscribe(apiKey, chunkPaths, probe.mimeType, lang, model, sttVocab)
+          : await provider.transcribeFile(apiKey, {
+              localPath: probe.localPath,
+              mimeType: probe.mimeType,
+              lang,
+              durationSeconds: probe.durationSeconds,
+              model,
+              vocabulary: sttVocab,
+            });
+      transcript = cloudTranscript;
+      // OpenRouter reports what it charged; other providers get the list-price estimate.
+      estimatedCostUsd =
+        cloudTranscript.costUsd ?? estimateCostUsd(provider.id, probe.durationSeconds, cloudTranscript.model, chunkPaths.length);
+    }
 
     const rawText = normalizeKnownAsr(transcript.text);
     const base = {
       raw: rawText,
       durationSeconds: probe.durationSeconds,
-      // OpenRouter reports what it charged; other providers get the list-price estimate.
-      estimatedCostUsd: transcript.costUsd ?? estimateCostUsd(providerId, probe.durationSeconds, transcript.model, chunkPaths.length),
+      estimatedCostUsd,
       provider: providerId,
       sttModel: transcript.model,
     };
@@ -183,7 +217,7 @@ export async function runPipeline(opts: CliOptions, cwd: string): Promise<SaymdR
         markdown: renderDraft({
           raw: rawText,
           template: opts.template,
-          language: lang && lang !== 'auto' ? lang : undefined,
+          language: lang && lang !== 'auto' ? lang : localModel ? transcript.language : undefined,
           stt: `${providerId}/${transcript.model}`,
           created: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
         }),
@@ -193,7 +227,7 @@ export async function runPipeline(opts: CliOptions, cwd: string): Promise<SaymdR
 
     if (opts.split) {
       const pro = await requireProModule('split', 'splitTasks');
-      const { llm } = createJsonLlm(providerId, providerKeys(config));
+      const { llm } = createJsonLlm(compilerBase(providerId), providerKeys(config));
       process.stderr.write('Splitting into tasks…\n');
       const split = await pro.splitTasks({
         llm,
@@ -223,7 +257,7 @@ export async function runPipeline(opts: CliOptions, cwd: string): Promise<SaymdR
     process.stderr.write('Structuring into markdown…\n');
     // Same structuring as Pro Cloud: @saymd/core compileSpec.
     const structured = await compileSpec({
-      sttProvider: providerId,
+      sttProvider: compilerBase(providerId),
       keys: providerKeys(config),
       raw: rawText,
       template: opts.template,
@@ -344,6 +378,10 @@ export async function writeOutput(
 
 export function printCostLine(result: SaymdResult): void {
   const min = (result.durationSeconds / 60).toFixed(1);
+  if (result.provider === 'local') {
+    console.error(`Audio: ${min} min · local (${result.sttModel}) · $0`);
+    return;
+  }
   const label = providerLabel(result.provider);
   console.error(
     `Audio: ${min} min · est. ${label} cost: ~$${result.estimatedCostUsd.toFixed(3)} (BYOK)`

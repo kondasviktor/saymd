@@ -1,5 +1,8 @@
 import type { SaymdSections, StructureMode, SttProviderId, TemplateId } from '@saymd/core';
 
+/** A cloud speech-to-text provider, or `local` (Whisper on this machine, no key). CLI only; core never sees `local`. */
+export type CliSttProvider = SttProviderId | 'local';
+
 export { sectionsSchema } from '@saymd/core';
 export type { SaymdSections, TemplateId } from '@saymd/core';
 
@@ -24,7 +27,7 @@ export interface SaymdResult {
   markdown: string;
   durationSeconds: number;
   estimatedCostUsd: number;
-  provider: SttProviderId;
+  provider: CliSttProvider;
   sttModel: string;
   /** Pro --split: ordered draft tasks (numbered when written). */
   tasks?: SplitTask[];
@@ -37,7 +40,7 @@ export interface SaymdResult {
 
 export interface CliOptions {
   file?: string;
-  provider?: SttProviderId;
+  provider?: CliSttProvider;
   /** STT model override, e.g. gpt-transcribe or elevenlabs/scribe-v2. */
   model?: string;
   template: TemplateId;
