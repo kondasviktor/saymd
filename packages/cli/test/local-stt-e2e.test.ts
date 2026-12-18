@@ -119,7 +119,8 @@ test('SAYMD_NO_DOWNLOAD with no model installed exits 1 with the command to run,
   await withHome(async ({ home, audio, log, env }) => {
     const r = await runCli(['--file', audio], home, { ...env, SAYMD_NO_DOWNLOAD: '1' });
     assert.equal(r.code, 1);
-    assert.match(r.stderr, /SAYMD_NO_DOWNLOAD is set\. Fetch it with: saymd models pull/);
+    assert.match(r.stderr, /Not installed yet: the local speech engine and model whisper-large-v3-turbo|Not installed yet: model whisper-large-v3-turbo/);
+    assert.match(r.stderr, /SAYMD_NO_DOWNLOAD is set, so saymd fetches nothing\. Fetch it with: saymd models pull$/m);
     assert.doesNotMatch(r.stderr, /Reading/);
     assert.deepEqual(await engineCalls(log), []);
   });

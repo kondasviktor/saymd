@@ -30,7 +30,7 @@ import {
   sttKeyEnvName,
   type CliSttProvider,
 } from './config.js';
-import { ensureLocalReady, resolveLocalModel } from './local/models.js';
+import { ensureRunReady, resolveLocalModel } from './local/models.js';
 import type { LocalModel } from './local/manifest.js';
 import { resolveUserPath } from './paths.js';
 import { structureForRun, type ResolvedStructure } from './structure.js';
@@ -86,8 +86,8 @@ export async function runPipeline(opts: CliOptions, cwd: string): Promise<SaymdR
     ? undefined
     : structureForRun(opts, config.structure, compilerBase(providerId), providerKeys(config));
 
-  // Fetch the engine and model (asked once in a terminal) before the user speaks, not after.
-  if (localModel) await ensureLocalReady(localModel);
+  // Fetch what is missing (ffmpeg; engine and model for local), asked once in a terminal, before the user speaks.
+  await ensureRunReady(localModel);
 
   const projectCfg = await import('./config.js').then((m) => m.loadProjectConfig(cwd));
   // A project's "out" (Pro) translates the LLM's spec; a draft is structured by the agent in the spoken language.

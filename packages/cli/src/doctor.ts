@@ -9,7 +9,8 @@ import {
   resolveCompilerProvider,
   resolveSttModel,
 } from '@saymd/core';
-import { ffmpegExists, micBackendHint, recordMic, commandExists } from './audio.js';
+import { micBackendHint, recordMic } from './audio.js';
+import { ffmpegReport, type FfmpegSource } from './local/ffmpeg.js';
 import {
   compilerBase,
   loadConfig,
@@ -27,7 +28,8 @@ import { modelInstalled, resolveLocalModel } from './local/models.js';
 export interface DoctorReport {
   ok: boolean;
   node: { version: string; ok: boolean };
-  ffmpeg: { found: boolean; source: 'system' | 'missing' };
+  /** source: env (SAYMD_FFMPEG), system, saymd (fetched into ~/.saymd/bin) or missing; fetchable = saymd can fetch it. */
+  ffmpeg: { found: boolean; source: FfmpegSource; path?: string; fetchable: boolean; note?: string };
   stt: {
     provider: CliSttProvider;
     model: string;
@@ -52,7 +54,7 @@ export async function buildDoctorReport(): Promise<DoctorReport> {
   const choice = resolveProviderChoice(config);
   const provider = choice.provider;
   const node = { version: process.versions.node, ok: Number(process.versions.node.split('.')[0]) >= 24 };
-  const ffmpeg = { found: ffmpegExists(), source: ffmpegExists() ? ('system' as const) : ('missing' as const) };
+  const ffmpeg = ffmpegReport();
   let stt: DoctorReport['stt'];
   if (provider === 'local') {
     let model;
@@ -84,7 +86,8 @@ export async function buildDoctorReport(): Promise<DoctorReport> {
     stt = { provider, model: resolveSttModel(provider, config.models), notice: choice.notice, keySet: Boolean(resolveSttApiKey(provider, config)) };
   }
   const structure = structureReport(provider, config);
-  const ok = node.ok && ffmpeg.found && stt.keySet !== false && !stt.local?.error && !(config.structure === 'llm' && structure.mode === 'llm' && structure.reason.includes('no LLM key'));
+  // A missing ffmpeg is fine when saymd can fetch it on the first run.
+  const ok = node.ok && (ffmpeg.found || ffmpeg.fetchable) && stt.keySet !== false && !stt.local?.error && !(config.structure === 'llm' && structure.mode === 'llm' && structure.reason.includes('no LLM key'));
   return { ok, node, ffmpeg, stt, structure };
 }
 
@@ -98,15 +101,12 @@ export async function runDoctor(opts: { json?: boolean } = {}): Promise<number> 
   let ok = report.ok;
   console.log('saymd doctor\n');
   console.log(report.node.ok ? `✓ Node ${report.node.version}` : `✗ Node ${report.node.version} — saymd needs Node 24+ (https://nodejs.org)`);
-  console.log(
-    report.ffmpeg.found ? '✓ ffmpeg found' : '✗ ffmpeg missing — install: brew install ffmpeg (macOS) or apt install ffmpeg (Linux)'
-  );
-  if (commandExists('ffprobe')) {
-    console.log('✓ ffprobe found');
-  } else {
-    console.log('✗ ffprobe missing (usually bundled with ffmpeg)');
-    ok = false;
-  }
+  const ff = report.ffmpeg;
+  if (ff.source === 'system') console.log('✓ ffmpeg found (system)');
+  else if (ff.source === 'env') console.log(ff.found ? `✓ ffmpeg: ${ff.path} (SAYMD_FFMPEG)` : `✗ ${ff.note}`);
+  else if (ff.source === 'saymd') console.log(`✓ ffmpeg fetched by saymd: ~/.saymd/bin/ffmpeg\n  ${ff.note} — a separate program, not part of saymd`);
+  else if (ff.fetchable) console.log('· ffmpeg not installed — saymd fetches a static build on the first run, or now with: saymd models pull ffmpeg');
+  else console.log('✗ ffmpeg missing — install ffmpeg and run saymd doctor again');
   console.log(`· Mic backend: ${micBackendHint()}`);
 
   const config = await loadConfig();
