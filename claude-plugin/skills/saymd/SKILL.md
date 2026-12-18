@@ -7,7 +7,7 @@ description: Voice inbox for the repo. Turn spoken ideas, audio files or Telegra
 
 Voice note → structured Markdown spec or ordered task files in this repo → implement them here.
 
-Run the local Free MIT CLI (`saymd`, on the user's machine). With no API key the CLI transcribes on this machine (local Whisper; the audio never leaves it). With a key, audio goes only to the speech-to-text provider the user configured (**BYOK**; Groq has a free tier with no card). Never transcribe audio inside the agent: the CLI transcribes. With no LLM key the CLI writes a draft and you structure that text (step 5).
+Run the local Free MIT CLI (`saymd`, on the user's machine). With no API key the CLI transcribes on this machine, and the audio never leaves it. With a key, audio goes only to the speech-to-text provider the user configured (**BYOK**; Groq has a free tier with no card). Never transcribe audio inside the agent: the CLI transcribes. With no LLM key the CLI writes a draft and you structure that text (step 5).
 
 ## When to use
 
@@ -54,7 +54,7 @@ Pro is license-gated in the CLI. On a paywall message, relay the CLI's message t
 
 ## Free, Pro Local and Pro Cloud
 
-- **Free (MIT, BYOK):** mic or `--file`, 85+ languages, 3 templates, 6 providers including Groq's free tier and OpenRouter (one key, many models)
+- **Free (MIT):** local transcription with no key, or your own key for best accuracy; mic or `--file`, 85+ languages, 3 templates, 6 providers including Groq's free tier and OpenRouter (one key, many models)
 - **Pro Local (€49 one-time):** `--split`, `--ground`, plus `--continue`, `--review`, `--out`, vocab and 10-minute recordings
 - **Pro Cloud (€9/month or €79/year, no API key):** everything in Pro Local, plus the Telegram voice inbox and `saymd inbox sync`
 
