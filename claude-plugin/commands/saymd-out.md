@@ -14,3 +14,5 @@ saymd --out en -o .ai/prompt.md --template feature
 2. On paywall, relay the CLI's message to the user; it includes the pricing link.
 
 3. Open / `@` `.ai/prompt.md`, confirm the output language, then ask whether to implement.
+
+If saymd says the flag needs an LLM key, relay that: Pro commands need an LLM key for now (no draft mode yet), and `saymd setup` adds one.

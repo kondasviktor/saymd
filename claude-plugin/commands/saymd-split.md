@@ -18,3 +18,5 @@ Without `--file` it records from the mic (Enter to stop; up to 10 minutes). `--d
 3. Open / `@` `.ai/tasks/README.md`, list the tasks in run order in one line each, then open the first task whose `depends_on` are all done and ask whether to start it.
 
 If an `@path` is flagged under **Open questions** as missing, ask the user about it before implementing that part.
+
+If saymd says the flag needs an LLM key, relay that: Pro commands need an LLM key for now (no draft mode yet), and `saymd setup` adds one.

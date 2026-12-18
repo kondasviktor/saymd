@@ -2,7 +2,7 @@
 
 **Voice inbox for your repo — voice notes become repo-grounded specs and task queues for any coding agent.**
 
-Talk it through on a walk; find the spec in your repo. The Free MIT CLI turns microphone speech or audio files into structured Markdown specs with your own speech-to-text key (**BYOK**). Pro splits a long memo into ordered task files grounded in your repo and serves them to agents over MCP; Pro Cloud adds a Telegram voice inbox with no API key.
+Talk it through on a walk; find the spec in your repo. The Free MIT CLI turns microphone speech or audio files into structured Markdown specs. **No API key needed:** it transcribes on your machine and your coding agent writes the spec. Add your own key (**BYOK**) any time for the best accuracy and automatic structuring. Pro splits a long memo into ordered task files grounded in your repo and serves them to agents over MCP; Pro Cloud adds a Telegram voice inbox with no API key.
 
 **Works with:** Cursor · Claude Code · Codex · Grok Build · GitHub Copilot · Antigravity CLI · OpenCode (and any agent that can `@` a Markdown file).
 
@@ -14,38 +14,45 @@ Pro (`--split`, `--ground`, `saymd mcp`, `--continue`, `--review`, `--out`, voca
 
 ### Free includes
 
+- **No account, no key:** local Whisper transcription (audio stays on your machine), and your coding agent structures the draft
 - Mic **or** existing audio via `--file`
 - **85+ input languages** with automatic detection
 - Structured Markdown (not a raw transcript dump)
 - Templates: `feature`, `bug`, `plan` (or default headings)
-- Exact BYOK models: `whisper-large-v3-turbo` (Groq), `gemini-transcribe-1`, `gpt-transcribe`, `nova-3`, `scribe_v3`
+- Or your own key (BYOK) for best accuracy: `whisper-large-v3-turbo` (Groq), `gemini-transcribe-1`, `gpt-transcribe`, `nova-3`, `scribe_v3`, OpenRouter
 
 ## Start here — Free
 
-1. **Install** — `npx saymd@1.0.1 setup` (pick a provider; key stays on this machine).
-2. **Speak** — mic or `--file`; press **Enter** to stop (you do not need to wait for the maximum).
-3. **@ the prompt** — open `.ai/prompt.md` in your agent.
+One line, no setup:
 
 ```bash
-npx saymd@1.0.1 setup
-npx saymd@1.0.1 doctor
-npx saymd@1.0.1 -o .ai/prompt.md --template feature --seconds 30
+npx saymd@1.1.0 -o .ai/prompt.md --template feature
 ```
 
-`doctor` checks ffmpeg, microphone, provider, and API key before your first run.
+1. **First run only:** saymd asks once, then fetches what it needs into `~/.saymd`: the speech engine (~19 MB), the Whisper model (574 MB) and, if you have none, ffmpeg. In a coding agent it says what it fetches and goes ahead.
+2. **Speak** — press **Enter** to stop (you do not need to wait for the maximum), or pass an audio file with `--file`.
+3. **@ the prompt** — open `.ai/prompt.md` in your agent. With no LLM key it is a **draft** (`saymd: draft`): the raw transcript plus instructions, and your coding agent rewrites it into the spec. The slash commands do that for you.
+
+Later runs start at once and work offline.
+
+**Better accuracy (optional):** add a key. Groq has a free tier with no card; Gemini is the most accurate across languages. With a key, saymd also structures the spec itself.
+
+```bash
+npx saymd@1.1.0 setup     # choose Local, or a provider and key (the key stays on this machine)
+npx saymd@1.1.0 doctor    # ffmpeg, mic, speech-to-text and structuring
+```
 
 **Install once** so the `saymd` command works everywhere, including the Claude Code plugin and the Pro commands:
 
 ```bash
-npm install -g saymd@1.0.1
-saymd setup
+npm install -g saymd@1.1.0
 ```
 
 ![saymd --file demo](./assets/demo.gif)
 
 ## Install in Cursor / Claude / Codex / Grok / Antigravity
 
-This repo is the plugin package (shared skill + slash commands). The Free CLI stays `npx saymd@1.0.1`.
+This repo is the plugin package (shared skill + slash commands). The Free CLI stays `npx saymd@1.1.0`.
 
 | Agent | Install |
 |-------|---------|
@@ -62,6 +69,41 @@ Native loop: record or `saymd inbox sync` → `@` the spec or the next task → 
 The raw transcript is not the main artifact — the structured spec is.
 
 Default output shape (no `--template`): **Objective / Context / Instructions / Constraints**.
+
+## Local mode — no key
+
+With no key (or after `saymd config set provider local`), saymd transcribes with [whisper.cpp](https://github.com/ggml-org/whisper.cpp) on your machine. Nothing is uploaded.
+
+| What | Where | Size |
+|------|-------|------|
+| Speech engine (`@fugood/whisper.node`, prebuilt, Metal on Apple Silicon) | `~/.saymd/engine` | ~19 MB |
+| Model (default `whisper-large-v3-turbo`, q5_0) | `~/.saymd/models/<id>/` | 574 MB |
+| ffmpeg, only if none is installed | `~/.saymd/bin/ffmpeg` | 29–64 MB |
+
+Every file is pinned by SHA-256 and checked after download; a broken download resumes, a corrupted model is deleted and fetched again. On an M-series Mac a minute of audio takes about 3 seconds.
+
+```bash
+saymd models                   # models, sizes, what is installed (* = used)
+saymd models pull              # fetch now (e.g. before going offline, or in CI)
+saymd models pull whisper-small            # 190 MB, English and major languages
+saymd models pull whisper-large-v3         # 1.1 GB, a little better on harder languages
+saymd config set provider local            # use local even when you have a key
+saymd config set model whisper-small       # pick the local model
+saymd models remove whisper-large-v3
+```
+
+| Env var | Effect |
+|---------|--------|
+| `SAYMD_NO_DOWNLOAD=1` | never fetch; fail with the command to run instead |
+| `SAYMD_LOCAL_MODEL` | local model for this run |
+| `SAYMD_FFMPEG` | path to the ffmpeg to use |
+| `SAYMD_DEBUG=1` | show whisper.cpp's own log |
+
+**Accuracy.** Whisper turbo transcribes English, German, Spanish, French, Italian, Portuguese, Polish and Japanese almost word for word. Smaller languages (Hungarian, for example) and mixed-language speech are harder: pass `--lang`, or add a key — Gemini is clearly better there. If a local transcript comes out empty, far too short or looping, saymd stops instead of writing a wrong spec.
+
+**Structuring.** `--structure auto` (default) uses your LLM key when there is one, otherwise writes a draft for your coding agent. `--structure agent` asks for a draft even with a key; `--structure llm` requires a key. Save a default with `saymd config set structure agent`.
+
+**ffmpeg.** saymd uses the ffmpeg you have. Without one it fetches a static build: on macOS the signed build from [ffmpeg.martin-riedl.de](https://ffmpeg.martin-riedl.de), on Linux [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) (records through PulseAudio/PipeWire). Those builds are GPL-licensed programs that saymd runs separately; they are not part of the npm package. `saymd doctor` shows which ffmpeg is used.
 
 ## Languages — Free (85+)
 
@@ -124,19 +166,20 @@ saymd --seconds 30       # shorter first test
 
 **BYOK = Bring Your Own Key.** You create a key with the provider, paste it into `saymd setup`, and pay that provider directly. saymd never sells transcription credits.
 
-All five providers below are available on **Free**:
+All providers below are available on **Free**:
 
 | `--provider` | Exact model ID | What it does |
 |--------------|----------------|--------------|
 | `groq` **(start here)** | `whisper-large-v3-turbo` | Speech-to-text **and** Markdown structuring (`openai/gpt-oss-120b`). Free tier, no card needed. Cheapest and least accurate of the five |
 | `gemini` | `gemini-transcribe-1` (or `--model gemini-3.5-transcribe`) | Speech-to-text (Interactions API, with `saymd` and your Pro vocabulary as custom vocabulary) **and** Markdown structuring (`gemini-3.1-flash-lite`). Best all-round accuracy across 85+ languages. Transcribe 1 is the default since 1.0.1: about 37% cheaper than `gemini-3.5-transcribe`, with the same custom vocabulary |
 | `openai` | `gpt-transcribe` | Speech-to-text **and** Markdown structuring (`gpt-6-luna`) |
-| `deepgram` | `nova-3` | Speech-to-text only — also needs a Gemini, OpenAI or Groq key to structure Markdown |
+| `deepgram` | `nova-3` | Speech-to-text only — your coding agent structures the draft, or add a Gemini, OpenAI or Groq key for automatic structuring |
 | `elevenlabs` | `scribe_v3` | Speech-to-text only — same as Deepgram. 90+ languages |
+| `local` | `whisper-large-v3-turbo` | On your machine, no key — see [Local mode](#local-mode--no-key) |
 | `openrouter` | `google/gemini-3.5-transcribe` | One key for many models: pick any with `--model`, e.g. `elevenlabs/scribe-v2`, `openai/gpt-transcribe`, `deepgram/nova-3`. Also structures Markdown (`google/gemini-3.5-flash-lite`; `OPENROUTER_STRUCTURE_MODEL` overrides). The cost shown is OpenRouter's own figure |
 
 ```bash
-saymd setup                              # pick provider + paste key
+saymd setup                              # Local, or pick a provider + paste key
 saymd config                             # current provider and model (never prints the key)
 saymd config set provider openai
 saymd config set model elevenlabs/scribe-v2   # saved per provider (here OpenRouter); `default` resets it
@@ -153,6 +196,9 @@ Keys live in `~/.saymd/config.json` (mode **0600**) or environment variables:
 - `OPENAI_API_KEY`
 - `DEEPGRAM_API_KEY`
 - `ELEVENLABS_API_KEY`
+- `OPENROUTER_API_KEY`
+
+With no flag and no saved provider, saymd uses whichever key it finds (Gemini first), and local mode when there is none. A saved provider whose key is missing falls back to local with one line saying so.
 
 Get keys: [Groq](https://console.groq.com/keys) · [Google AI Studio](https://aistudio.google.com/app/apikey) · [OpenAI](https://platform.openai.com/api-keys) · [Deepgram](https://console.deepgram.com/) · [ElevenLabs](https://elevenlabs.io/)
 
@@ -204,29 +250,31 @@ Pro implementation ships as `@saymd/pro` from a **private** repo. This MIT tree 
 
 ## Privacy
 
-API keys stay on this machine. Audio is sent only to the STT provider you chose, using your key. saymd does not receive your audio, transcripts, or prompt files. Pro Cloud is the exception you opt in to: Telegram voice notes are processed on saymd.app: audio is never stored, and a note's content is deleted once it is synced or discarded, or after 30 days.
+In local mode the audio never leaves your machine. With a key, the key stays on this machine and audio is sent only to the STT provider you chose, using your key. saymd does not receive your audio, transcripts, or prompt files. Pro Cloud is the exception you opt in to: Telegram voice notes are processed on saymd.app: audio is never stored, and a note's content is deleted once it is synced or discarded, or after 30 days.
 
 [Privacy policy](https://saymd.app/privacy.html)
 
 ## Requirements
 
 - Node 24+ (`node --version`)
-- ffmpeg
+- ffmpeg — used if installed, otherwise fetched automatically (macOS, Linux x64/arm64)
 - macOS or Linux (Windows: WSL or `--file` only)
+- Local mode: about 700 MB of disk for the engine, the default model and ffmpeg
 
 ```bash
 saymd help                 # start-here guide (matches this README)
 saymd --help               # full option list
-saymd doctor               # check your installation
-saymd setup                # configure or change provider / API key
+saymd doctor               # check your installation (doctor --json for agents)
+saymd models               # local speech models
+saymd setup                # Local, or configure a provider / API key
 saymd activate <code>      # activate Pro
 ```
 
 ## How you can help (please)
 
-1. ⭐ **Star this repo** if saymd is useful — stars help other developers find a Free BYOK voice-to-Markdown CLI, and they tell us the project is worth maintaining.
+1. ⭐ **Star this repo** if saymd is useful — stars help other developers find a free, no-key voice-to-Markdown CLI, and they tell us the project is worth maintaining.
 2. 🍴 **Fork it** when you want to experiment, fix a bug, or adapt the Free CLI for your workflow — Pro stays out of this tree on purpose.
-3. 💻 **Try the Free CLI (BYOK)** — `npx saymd@1.0.1 setup && npx saymd@1.0.1 doctor`, then one short recording or `--file` clip, and [open an issue](https://github.com/kondasviktor/saymd/issues) if something breaks.
+3. 💻 **Try the Free CLI** — `npx saymd@1.1.0` with no key, then one short recording or `--file` clip, and [open an issue](https://github.com/kondasviktor/saymd/issues) if something breaks.
 4. ✉️ **[Subscribe to the Vibe Coder's Life newsletter](https://vibecoderslife.com/?utm_source=github&utm_medium=readme&utm_campaign=saymd#subscribe-email)** for product updates and developer tooling write-ups — no need to live in GitHub to stay in the loop.
 5. ☕ **[Buy Me a Coffee](https://buymeacoffee.com/kondasviktor)** if you want to support maintenance — optional tips help keep the Free MIT CLI updated.
 

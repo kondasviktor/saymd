@@ -18,3 +18,5 @@ saymd --continue .ai/prompt.md
 Prefer `utm_source=cursor|claude|codex|antigravity|grok` when you know the host agent.
 
 3. After a successful continue, re-open / `@` `.ai/prompt.md` and ask whether to implement the updated spec.
+
+If saymd says the flag needs an LLM key, relay that: Pro commands need an LLM key for now (no draft mode yet), and `saymd setup` adds one.

@@ -26,9 +26,9 @@ tags:
 ## Start here
 
 1. Open **[saymd.app](https://saymd.app/?utm_source=huggingface&utm_medium=space&utm_campaign=saymd)**
-2. Or install locally: `npx saymd@1.0.1 setup`
+2. Or run it locally, no key needed: `npx saymd@1.1.0 -o .ai/prompt.md`
 3. Secondary: [GitHub](https://github.com/kondasviktor/saymd)
 
-**BYOK** — Bring Your Own Key (Groq, Gemini, OpenAI, Deepgram, or ElevenLabs). Audio goes to the provider you chose, not to saymd.app.
+**No API key needed** — saymd transcribes on your machine (audio never leaves it) and your coding agent writes the spec. For best accuracy, **BYOK**: bring your own key (Groq, Gemini, OpenAI, Deepgram, ElevenLabs or OpenRouter); audio then goes to the provider you chose, not to saymd.app.
 
 **Pro Local** (€49 one-time): `--split` turns one long memo into ordered task files, `--ground` makes specs reference your real files, and `saymd mcp` lets your agent pull the next task and mark it done. **Pro Cloud** (€9/month or €79/year) adds a Telegram voice inbox with no API key. [Pricing](https://saymd.app/pricing.html?utm_source=huggingface&utm_medium=space&utm_campaign=saymd)

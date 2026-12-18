@@ -101,7 +101,7 @@ ok('broken Cursor/Gemini wrappers absent');
 
 // Claude community review rejects unpinned package runners (npx pkg / pkg@latest).
 // One version for every install line in the plugins, READMEs and the HF wrapper: bump it here at release.
-const PINNED_VERSION = '1.0.1';
+const PINNED_VERSION = '1.1.0';
 const PINNED = `npx saymd@${PINNED_VERSION}`;
 const scanRoots = ['skills', 'commands', '.claude-plugin', '.codex-plugin', '.cursor-plugin', '.grok-plugin', 'plugin.json', 'README.md', 'packages/cli/README.md', 'wrappers'];
 const unpinned = [];

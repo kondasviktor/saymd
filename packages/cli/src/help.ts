@@ -13,8 +13,8 @@ Start here — Free, no account
      Speak naturally, then press Enter when finished.
 
 With no API key, saymd transcribes on this machine (local Whisper; a one-time
-~574 MB download, asked once) and writes a draft that your coding agent turns
-into the spec. Audio never leaves the machine.
+~574 MB download, asked once, plus ffmpeg if you have none) and writes a draft
+that your coding agent turns into the spec. Audio never leaves the machine.
 
 Then @ .ai/prompt.md in Claude Code, Cursor, Codex, Antigravity CLI, Copilot,
 or any AI agent that can read Markdown.
@@ -24,7 +24,7 @@ Better accuracy (optional)
   saymd setup     add a speech-to-text key (Groq: free tier, no card).
                   With a key saymd also structures the spec itself:
                   Objective / Context / Instructions / Constraints.
-  saymd doctor    checks ffmpeg, microphone, provider and keys.
+  saymd doctor    checks ffmpeg, microphone, speech-to-text and structuring.
 
 Languages — Free
 ────────────────
@@ -59,12 +59,14 @@ Local mode — no key
 ───────────────────
   saymd models             list local models (* = used), installed or not
   saymd models pull [id]   fetch the engine and a model now (skips the question)
-  saymd models remove <id>
+  saymd models pull ffmpeg fetch a static ffmpeg (only needed if none is installed)
+  saymd models remove <id|ffmpeg>
   whisper-large-v3-turbo   default, 574 MB, 99 languages
   whisper-large-v3         1.1 GB, a little more accurate on harder languages
   whisper-small            190 MB, English and major languages
-  Stored in ~/.saymd/models and ~/.saymd/engine.
+  Stored in ~/.saymd/models, ~/.saymd/engine and ~/.saymd/bin (ffmpeg).
   SAYMD_LOCAL_MODEL=<id>   model for this shell · SAYMD_NO_DOWNLOAD=1  never fetch
+  SAYMD_FFMPEG=<path>      ffmpeg to use · SAYMD_DEBUG=1  show whisper.cpp's log
   saymd config set provider local   use local even when you have a key
 
 Providers — BYOK
@@ -192,7 +194,8 @@ Pro options → ${PRO_URL}
                         (saymd mcp --check shows what it would serve)
 
 BYOK: keys in ~/.saymd/config.json or env. Never paste keys into chat.
-Env: SAYMD_LOCAL_MODEL (local model id), SAYMD_NO_DOWNLOAD=1 (never fetch the local model)
+Env: SAYMD_LOCAL_MODEL (local model id), SAYMD_NO_DOWNLOAD=1 (never fetch the model or ffmpeg),
+     SAYMD_FFMPEG (path to ffmpeg), SAYMD_DEBUG=1 (whisper.cpp log)
 Privacy: ${PRIVACY}
 `);
 }

@@ -7,7 +7,7 @@ description: Voice inbox for the repo. Turn spoken ideas, audio files or Telegra
 
 Voice note → structured Markdown spec or ordered task files in this repo → implement them here.
 
-Run the local Free MIT CLI (`npx saymd@1.0.1`). With no API key the CLI transcribes on this machine (local Whisper; the audio never leaves it). With a key, audio goes only to the speech-to-text provider the user configured (**BYOK**; Groq has a free tier with no card). Never transcribe audio inside the agent: the CLI transcribes. With no LLM key the CLI writes a draft and you structure that text (step 5).
+Run the local Free MIT CLI (`npx saymd@1.1.0`). With no API key the CLI transcribes on this machine, and the audio never leaves it. With a key, audio goes only to the speech-to-text provider the user configured (**BYOK**; Groq has a free tier with no card). Never transcribe audio inside the agent: the CLI transcribes. With no LLM key the CLI writes a draft and you structure that text (step 5).
 
 ## When to use
 
@@ -19,10 +19,10 @@ Run the local Free MIT CLI (`npx saymd@1.0.1`). With no API key the CLI transcri
 
 ## Native loop (required)
 
-1. **Ensure the CLI**: if `saymd` is missing, run `npx saymd@1.0.1 setup`, then `npx saymd@1.0.1 doctor`.
-2. **Local mode preflight**: run `npx saymd@1.0.1 doctor --json`. If `stt.provider` is `local` and `stt.local.modelInstalled` is false, run `npx saymd@1.0.1 models pull` with a 10-minute timeout before recording: the speech model (about 574 MB) is fetched once, and a recording command would otherwise hit the usual 2-minute limit.
+1. **Ensure the CLI**: if `saymd` is missing, run `npx saymd@1.1.0 setup`, then `npx saymd@1.1.0 doctor`.
+2. **Local mode preflight**: run `npx saymd@1.1.0 doctor --json`. If `stt.provider` is `local` and `stt.local.modelInstalled` is false, run `npx saymd@1.1.0 models pull` with a 10-minute timeout before recording: the speech model (about 574 MB) is fetched once, and a recording command would otherwise hit the usual 2-minute limit.
 3. **Get the voice work into the repo**:
-   - record or use a file: `npx saymd@1.0.1 -o .ai/prompt.md` (mic, Enter to stop) or `--file idea.m4a`;
+   - record or use a file: `npx saymd@1.1.0 -o .ai/prompt.md` (mic, Enter to stop) or `--file idea.m4a`;
    - Pro, long memo: `saymd --split --ground --file walk.m4a` writes `.ai/tasks/01-….md`, `02-….md` … plus `.ai/tasks/README.md` with the run order;
    - Pro Cloud: `saymd inbox sync` pulls Telegram notes into `.ai/inbox/` (specs) or `.ai/tasks/` (split notes).
 4. **Load it**: open / `@` `.ai/prompt.md`, the new `.ai/inbox/*.md` file, or the first `todo` task whose `depends_on` are all `done`.
@@ -42,10 +42,10 @@ If you only print install instructions without running the CLI and reading the f
 
 | Slash | Shell |
 |-------|--------|
-| `/saymd` | `npx saymd@1.0.1 -o .ai/prompt.md` |
-| `/saymd-feature` | `npx saymd@1.0.1 -o .ai/prompt.md --template feature` |
-| `/saymd-bug` | `npx saymd@1.0.1 -o .ai/prompt.md --template bug` |
-| `/saymd-plan` | `npx saymd@1.0.1 -o .ai/prompt.md --template plan` |
+| `/saymd` | `npx saymd@1.1.0 -o .ai/prompt.md` |
+| `/saymd-feature` | `npx saymd@1.1.0 -o .ai/prompt.md --template feature` |
+| `/saymd-bug` | `npx saymd@1.1.0 -o .ai/prompt.md --template bug` |
+| `/saymd-plan` | `npx saymd@1.1.0 -o .ai/prompt.md --template plan` |
 | `/saymd-split` | `saymd --split --ground` (Pro; one memo → ordered task files) |
 | `/saymd-inbox` | `saymd inbox sync` (Pro Cloud), then the next task or spec |
 | `/saymd-continue` | `saymd --continue .ai/prompt.md` (Pro) |
@@ -59,7 +59,7 @@ Pro is license-gated in the CLI. On a paywall message, send the user to:
 
 ## Free, Pro Local and Pro Cloud
 
-- **Free (MIT, BYOK):** mic or `--file`, 85+ languages, 3 templates, 6 providers including Groq's free tier and OpenRouter (one key, many models)
+- **Free (MIT):** local transcription with no key, or your own key for best accuracy; mic or `--file`, 85+ languages, 3 templates, 6 providers including Groq's free tier and OpenRouter (one key, many models)
 - **Pro Local (€49 one-time):** `--split`, `--ground`, `saymd mcp`, plus `--continue`, `--review`, `--out`, vocab and 10-minute recordings
 - **Pro Cloud (€9/month or €79/year, no API key):** everything in Pro Local, plus the Telegram voice inbox and `saymd inbox sync`
 
