@@ -23,7 +23,8 @@ import { cliVersion, MCP_CLIENTS, printMcpConfig } from './mcp-config.js';
 import { resolveUserPath } from './paths.js';
 import { keepSpecHeader } from './continue-header.js';
 import { runConfigSet, runConfigShow, runSetup } from './setup.js';
-import { isSttProviderId, loadConfig, providerKeys, resolveProLlm, resolveSttApiKey, resolveProvider, sttKeyEnvName } from './config.js';
+import { compilerBase, isCliSttProvider, loadConfig, providerKeys, resolveProLlm, resolveProvider } from './config.js';
+import { runModels } from './local/models.js';
 import { structureForRun } from './structure.js';
 import { isStructureMode } from '@saymd/core';
 import type { CliOptions, SaymdResult, TemplateId } from './types.js';
@@ -37,7 +38,7 @@ type ParsedArgs = CliOptions & {
   mcpArgs?: string[];
 };
 
-const COMMANDS = ['help', 'readme', 'setup', 'doctor', 'config', 'activate', 'mcp', 'inbox', 'project'];
+const COMMANDS = ['help', 'readme', 'setup', 'doctor', 'config', 'models', 'activate', 'mcp', 'inbox', 'project'];
 
 function parseArgs(argv: string[]): ParsedArgs {
   const opts: ParsedArgs = {
@@ -66,7 +67,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     if (opts.command === 'activate' && args[0]) {
       opts.activateKey = args.shift();
     }
-    if (opts.command === 'mcp' || opts.command === 'inbox' || opts.command === 'project') {
+    if (opts.command === 'mcp' || opts.command === 'inbox' || opts.command === 'project' || opts.command === 'models' || opts.command === 'doctor') {
       opts.mcpArgs = args.splice(0);
     }
     if (opts.command === 'config' && args[0] === 'set') {
@@ -84,8 +85,8 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       case '--provider': {
         const p = args.shift();
-        if (!p || !isSttProviderId(p)) {
-          console.error('Provider must be: groq, gemini, openai, deepgram, elevenlabs, or openrouter');
+        if (!p || !isCliSttProvider(p)) {
+          console.error('Provider must be: local, groq, gemini, openai, deepgram, elevenlabs, or openrouter');
           process.exit(1);
         }
         opts.provider = p;
@@ -282,7 +283,10 @@ async function main(): Promise<void> {
     return;
   }
   if (parsed.command === 'doctor') {
-    process.exit(await runDoctor());
+    process.exit(await runDoctor({ json: (parsed.mcpArgs ?? []).includes('--json') }));
+  }
+  if (parsed.command === 'models') {
+    process.exit(await runModels(parsed.mcpArgs ?? [], await loadConfig()));
   }
   if (parsed.command === 'config') {
     if (!parsed.configKey && !parsed.configValue) {
@@ -290,7 +294,7 @@ async function main(): Promise<void> {
       return;
     }
     if (!parsed.configKey || !parsed.configValue) {
-      console.error('Usage: saymd config\n       saymd config set provider <groq|gemini|openai|deepgram|elevenlabs|openrouter>\n       saymd config set model <model-id|default>\n       saymd config set structure <auto|llm|agent>');
+      console.error('Usage: saymd config\n       saymd config set provider <local|groq|gemini|openai|deepgram|elevenlabs|openrouter>\n       saymd config set model <model-id|default>\n       saymd config set structure <auto|llm|agent>');
       process.exit(1);
     }
     await runConfigSet(parsed.configKey, parsed.configValue);
@@ -319,14 +323,9 @@ async function main(): Promise<void> {
     return;
   }
 
-  // No STT key yet → show start-here instead of a blank / cryptic failure.
+  // No key is no longer an error: without one, saymd transcribes locally (see resolveProviderChoice).
   const config = await loadConfig();
   const providerId = resolveProvider(config, parsed.provider);
-  if (!resolveSttApiKey(providerId, config) && !parsed.review) {
-    printStartHere();
-    console.error(`Missing ${sttKeyEnvName(providerId)} — run step 1 above.`);
-    process.exit(1);
-  }
 
   if (parsed.split && (parsed.continue || parsed.review)) {
     console.error('--split cannot be combined with --continue or --review.');
@@ -335,7 +334,7 @@ async function main(): Promise<void> {
 
   // Pro flags still need an LLM key (agent mode for them comes later): refuse before any recording.
   if (!parsed.review && !parsed.raw) {
-    structureForRun(parsed, config.structure, providerId, providerKeys(config));
+    structureForRun(parsed, config.structure, compilerBase(providerId), providerKeys(config));
   }
 
   if (parsed.review) {

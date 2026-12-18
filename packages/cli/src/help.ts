@@ -7,24 +7,24 @@ const PRIVACY = 'https://saymd.app/privacy.html';
 export function printStartHere(): void {
   console.log(`saymd — voice inbox for your repo. Voice notes become specs and task files any agent can pick up.
 
-Start here — Free
-─────────────────
-1) saymd setup
-   Choose a transcription provider and add your API key.
-   Groq is recommended to start: free tier, no card needed.
-   Clipboard or hidden paste — the key stays on this machine.
+Start here — Free, no account
+─────────────────────────────
+  saymd -o .ai/prompt.md --template feature --seconds 30
+     Speak naturally, then press Enter when finished.
 
-2) saymd doctor
-   Checks ffmpeg, microphone, provider, and API key.
+With no API key, saymd transcribes on this machine (local Whisper; a one-time
+~574 MB download, asked once) and writes a draft that your coding agent turns
+into the spec. Audio never leaves the machine.
 
-3) saymd -o .ai/prompt.md --template feature --seconds 30
-   Speak naturally, then press Enter when finished.
+Then @ .ai/prompt.md in Claude Code, Cursor, Codex, Antigravity CLI, Copilot,
+or any AI agent that can read Markdown.
 
-Output: Objective / Context / Instructions / Constraints
-(The raw transcript is not the main artifact — the structured spec is.)
-
-Then open .ai/prompt.md and @ it in Cursor, Claude Code, Codex,
-Antigravity CLI, Copilot, or any AI agent that can read Markdown.
+Better accuracy (optional)
+──────────────────────────
+  saymd setup     add a speech-to-text key (Groq: free tier, no card).
+                  With a key saymd also structures the spec itself:
+                  Objective / Context / Instructions / Constraints.
+  saymd doctor    checks ffmpeg, microphone, provider and keys.
 
 Languages — Free
 ────────────────
@@ -55,9 +55,21 @@ Free: up to ${FREE_MAX_SECONDS} seconds per recording (default ${FREE_MAX_SECOND
 Pro:  default 120 seconds, up to ${PRO_MAX_MIC_SECONDS / 60} minutes per recording
   --seconds 30             shorter first test
 
+Local mode — no key
+───────────────────
+  saymd models             list local models (* = used), installed or not
+  saymd models pull [id]   fetch the engine and a model now (skips the question)
+  saymd models remove <id>
+  whisper-large-v3-turbo   default, 574 MB, 99 languages
+  whisper-large-v3         1.1 GB, a little more accurate on harder languages
+  whisper-small            190 MB, English and major languages
+  Stored in ~/.saymd/models and ~/.saymd/engine.
+  SAYMD_LOCAL_MODEL=<id>   model for this shell · SAYMD_NO_DOWNLOAD=1  never fetch
+  saymd config set provider local   use local even when you have a key
+
 Providers — BYOK
 ────────────────
-You pay the speech-to-text provider on your own account.
+You pay the speech-to-text provider on your own account. A key wins over local.
 
   Groq                     start here — free tier, no card
   Gemini                   most accurate across 85+ languages
@@ -108,6 +120,7 @@ Pro Cloud — no API key, voice notes from your phone
 
 Privacy
 ───────
+Local mode: audio is transcribed on this machine and never uploaded.
 Free and Pro Local: API keys stay on this machine (~/.saymd/config.json, mode 0600).
 Audio goes only to the STT provider you chose, using your key; saymd.app never receives it.
 Pro Cloud: saymd.app transcribes your Telegram notes without storing the audio, and
@@ -132,12 +145,13 @@ export function printHelp(): void {
   console.log(`saymd — voice inbox for your repo. Voice notes become specs and task files any agent can pick up.
 
 Onboarding:  saymd help
-Quick start: saymd setup && saymd doctor && saymd -o .ai/prompt.md --template feature --seconds 30
+Quick start: saymd -o .ai/prompt.md --template feature --seconds 30   (no key: local transcription)
 
 Usage
   saymd [--file audio] [options]
-  saymd setup | doctor | help | config | --version
-  saymd config set provider <groq|gemini|openai|deepgram|elevenlabs|openrouter>
+  saymd setup | doctor [--json] | help | config | --version
+  saymd models [list] | models pull [id] | models remove <id>   # local speech models
+  saymd config set provider <local|groq|gemini|openai|deepgram|elevenlabs|openrouter>
   saymd config set model <model-id|default>
   saymd config set structure <auto|llm|agent>
   saymd activate <activation-code>   # downloads Pro into ~/.saymd automatically
@@ -145,8 +159,10 @@ Usage
   saymd mcp config [claude|cursor|codex|antigravity|vscode]   # agent settings for the MCP server
 
 Free options
-  --provider groq|gemini|openai|deepgram|elevenlabs|openrouter
+  --provider local|groq|gemini|openai|deepgram|elevenlabs|openrouter
+                        default: the configured provider, else any key, else local
   --model ID            STT model for this run, e.g. elevenlabs/scribe-v2 (OpenRouter)
+                        or a local model: whisper-large-v3-turbo, whisper-large-v3, whisper-small
   --template feature|bug|plan
                         feature: Objective, Context, Instructions, Constraints, Acceptance criteria
                         bug:     Objective, Context, Steps to reproduce, Expected / Actual
@@ -176,6 +192,7 @@ Pro options → ${PRO_URL}
                         (saymd mcp --check shows what it would serve)
 
 BYOK: keys in ~/.saymd/config.json or env. Never paste keys into chat.
+Env: SAYMD_LOCAL_MODEL (local model id), SAYMD_NO_DOWNLOAD=1 (never fetch the local model)
 Privacy: ${PRIVACY}
 `);
 }

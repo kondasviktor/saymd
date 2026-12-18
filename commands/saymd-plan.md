@@ -5,6 +5,8 @@ description: Record an implementation-plan voice prompt into .ai/prompt.md (--te
 
 # /saymd-plan
 
+Before the first recording, check local mode: run `npx saymd@1.0.1 doctor --json`. If `stt.provider` is `local` and `stt.local.modelInstalled` is false, first run `npx saymd@1.0.1 models pull` with a 10-minute timeout (a one-time speech model of about 574 MB; later runs start at once).
+
 1. Run:
 
 ```bash

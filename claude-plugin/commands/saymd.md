@@ -5,6 +5,8 @@ description: Record speech or an audio file into .ai/prompt.md, then load it int
 
 # /saymd
 
+Before the first recording, check local mode: run `saymd doctor --json`. If `stt.provider` is `local` and `stt.local.modelInstalled` is false, first run `saymd models pull` with a 10-minute timeout (a one-time speech model of about 574 MB; later runs start at once).
+
 1. Run in the project terminal (mic; press Enter to stop):
 
 ```bash

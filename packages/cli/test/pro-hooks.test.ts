@@ -133,7 +133,7 @@ test('an unknown command fails with the command list instead of starting a recor
     const typo = run('inbx', 'sync');
     assert.equal(typo.status, 1);
     assert.match(typo.stderr, /Unknown command: inbx/);
-    assert.match(typo.stderr, /Commands: help, setup, doctor, config, activate, mcp, inbox, project/);
+    assert.match(typo.stderr, /Commands: help, setup, doctor, config, models, activate, mcp, inbox, project/);
     const readme = run('readme');
     assert.equal(readme.status, 0);
     assert.match(readme.stdout, /voice inbox for your repo/);
