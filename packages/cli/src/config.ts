@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile, chmod, access, rm } from 'node:fs/promises'
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { createJsonLlm, STT_PROVIDER_IDS, type ProviderKeys, type SttProviderId } from '@saymd/core';
+import { createJsonLlm, STT_PROVIDER_IDS, type ProviderKeys, type StructureMode, type SttProviderId } from '@saymd/core';
 
 export const SAYMD_DIR = join(homedir(), '.saymd');
 export const CONFIG_PATH = join(SAYMD_DIR, 'config.json');
@@ -19,6 +19,8 @@ export interface SaymdConfig {
   deepgramApiKey?: string;
   elevenlabsApiKey?: string;
   openrouterApiKey?: string;
+  /** Who writes the spec: auto (default), llm or agent. Set with `saymd config set structure <mode>`. */
+  structure?: StructureMode;
   defaultTemplate?: string;
   defaultOutput?: string;
 }

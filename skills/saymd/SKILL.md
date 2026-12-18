@@ -7,7 +7,7 @@ description: Voice inbox for the repo. Turn spoken ideas, audio files or Telegra
 
 Voice note → structured Markdown spec or ordered task files in this repo → implement them here.
 
-Run the local Free MIT CLI (`npx saymd@1.0.1`). On Free and Pro Local, audio goes only to the speech-to-text provider the user configured (**BYOK**; Groq has a free tier with no card). Never transcribe inside the agent.
+Run the local Free MIT CLI (`npx saymd@1.0.1`). On Free and Pro Local, audio goes only to the speech-to-text provider the user configured (**BYOK**; Groq has a free tier with no card). Never transcribe audio inside the agent: the CLI transcribes. With no LLM key the CLI writes a draft and you structure that text (step 4).
 
 ## When to use
 
@@ -25,7 +25,8 @@ Run the local Free MIT CLI (`npx saymd@1.0.1`). On Free and Pro Local, audio goe
    - Pro, long memo: `saymd --split --ground --file walk.m4a` writes `.ai/tasks/01-….md`, `02-….md` … plus `.ai/tasks/README.md` with the run order;
    - Pro Cloud: `saymd inbox sync` pulls Telegram notes into `.ai/inbox/` (specs) or `.ai/tasks/` (split notes).
 3. **Load it**: open / `@` `.ai/prompt.md`, the new `.ai/inbox/*.md` file, or the first `todo` task whose `depends_on` are all `done`.
-4. **Offer to implement**: say what the spec or task asks for in one sentence and ask whether to start.
+4. **Structure a draft**: if the file's frontmatter says `saymd: draft`, it holds the raw transcript and instructions. Follow its "How to structure" section: rewrite the whole file in place as the spec, fix package, file and framework names only where this repo confirms them, and set `saymd: spec`. `--structure agent` asks for a draft even when a key is set.
+5. **Offer to implement**: say what the spec or task asks for in one sentence and ask whether to start.
 
 If you only print install instructions without running the CLI and reading the file, you failed the skill.
 

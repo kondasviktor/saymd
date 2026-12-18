@@ -23,7 +23,9 @@ import { cliVersion, MCP_CLIENTS, printMcpConfig } from './mcp-config.js';
 import { resolveUserPath } from './paths.js';
 import { keepSpecHeader } from './continue-header.js';
 import { runConfigSet, runConfigShow, runSetup } from './setup.js';
-import { isSttProviderId, loadConfig, resolveProLlm, resolveSttApiKey, resolveProvider, sttKeyEnvName } from './config.js';
+import { isSttProviderId, loadConfig, providerKeys, resolveProLlm, resolveSttApiKey, resolveProvider, sttKeyEnvName } from './config.js';
+import { structureForRun } from './structure.js';
+import { isStructureMode } from '@saymd/core';
 import type { CliOptions, SaymdResult, TemplateId } from './types.js';
 
 type ParsedArgs = CliOptions & {
@@ -114,6 +116,15 @@ function parseArgs(argv: string[]): ParsedArgs {
       case '--raw':
         opts.raw = true;
         break;
+      case '--structure': {
+        const m = args.shift();
+        if (!m || !isStructureMode(m)) {
+          console.error('Usage: --structure <auto|llm|agent>  (agent: your coding agent structures a draft; llm: your API key does)');
+          process.exit(1);
+        }
+        opts.structure = m;
+        break;
+      }
       case '--stdout':
         opts.stdout = true;
         break;
@@ -279,7 +290,7 @@ async function main(): Promise<void> {
       return;
     }
     if (!parsed.configKey || !parsed.configValue) {
-      console.error('Usage: saymd config\n       saymd config set provider <groq|gemini|openai|deepgram|elevenlabs|openrouter>\n       saymd config set model <model-id|default>');
+      console.error('Usage: saymd config\n       saymd config set provider <groq|gemini|openai|deepgram|elevenlabs|openrouter>\n       saymd config set model <model-id|default>\n       saymd config set structure <auto|llm|agent>');
       process.exit(1);
     }
     await runConfigSet(parsed.configKey, parsed.configValue);
@@ -322,6 +333,11 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
+  // Pro flags still need an LLM key (agent mode for them comes later): refuse before any recording.
+  if (!parsed.review && !parsed.raw) {
+    structureForRun(parsed, config.structure, providerId, providerKeys(config));
+  }
+
   if (parsed.review) {
     const config = await loadConfig();
     const proLlm = resolveProLlm(config, resolveProvider(config, parsed.provider));
@@ -352,7 +368,8 @@ async function main(): Promise<void> {
           ? proMod.detectTemplate(existingMd)
           : 'default';
     const fresh = await runPipeline(
-      { ...parsed, continue: undefined, template: inferred },
+      // The merge needs structured sections, so the new take is always structured by the LLM.
+      { ...parsed, continue: undefined, template: inferred, structure: 'llm' },
       cwd
     );
     const merged = await runContinue({
@@ -410,7 +427,12 @@ async function main(): Promise<void> {
       await mkdir(dirname(out), { recursive: true });
       await copyFile(out, out + '.bak').catch(() => undefined);
       await writeFile(out, result.markdown, 'utf8');
-      console.log(`Wrote ${parsed.output} (${result.language})`);
+      if (result.draft) {
+        console.log(`Wrote ${parsed.output} (draft — your coding agent structures it)`);
+        if (process.stderr.isTTY) console.error('No agent? Add a key for automatic structuring: saymd setup');
+      } else {
+        console.log(`Wrote ${parsed.output} (${result.language})`);
+      }
     } else {
       console.log('[dry-run]', parsed.output);
       console.log(result.markdown);
@@ -425,6 +447,7 @@ async function main(): Promise<void> {
       !parsed.json &&
       !parsed.raw &&
       !parsed.dryRun &&
+      !result.draft &&
       !(await hasValidLicense())
     ) {
       const lang = (result.language || '').toLowerCase();

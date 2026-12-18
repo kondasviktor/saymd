@@ -14,6 +14,7 @@ npx saymd@1.0.1 -o .ai/prompt.md --template bug
 Or: `npx saymd@1.0.1 --file bug.m4a -o .ai/prompt.md --template bug`
 
 2. Open / `@` `.ai/prompt.md`.
-3. Restate Steps to reproduce + Expected vs Actual briefly, then ask whether to fix.
+3. If its frontmatter says `saymd: draft`, it holds the raw transcript (no LLM key was set, so you structure it): follow its "How to structure" section, rewrite the file in place as the spec, fix package, file and framework names only where this repo confirms them, and set `saymd: spec`.
+4. Restate Steps to reproduce + Expected vs Actual briefly, then ask whether to fix.
 
 First-run: `npx saymd@1.0.1 setup` → `npx saymd@1.0.1 doctor` if needed.

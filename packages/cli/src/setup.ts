@@ -18,6 +18,7 @@ import {
 import {
   getProvider,
   isKnownModel,
+  isStructureMode,
   listProviders,
   OPENROUTER_STT_MODELS,
   RECOMMENDED_PROVIDER,
@@ -286,24 +287,28 @@ export async function runSetup(): Promise<void> {
     const hasCompiler = resolveGeminiKey(config) || resolveOpenaiKey(config) || resolveGroqKey(config);
     if (!hasCompiler) {
       console.log(
-        '\nDeepgram and ElevenLabs are STT-only — saymd needs a Gemini, OpenAI or Groq key to turn the transcript into a prompt file.'
+        '\nDeepgram and ElevenLabs are speech-to-text only. Without a Gemini, OpenAI or Groq key, saymd writes a draft\n' +
+          'and your coding agent (Claude Code, Cursor, Codex …) turns it into the spec. Add a key to structure it automatically.'
       );
-      const compilerChoice = await rl.question('Compiler — 1) Gemini  2) OpenAI  3) Groq (free tier) [1]: ');
-      const compilerId: SttProviderId =
-        compilerChoice.trim() === '2' ? 'openai' : compilerChoice.trim() === '3' ? 'groq' : 'gemini';
-      const compilerEnv = sttKeyEnvName(compilerId);
-      console.log(`Get a key: ${PROVIDER_URLS[compilerId]}`);
-      const compiler = await collectKey(rl, compilerEnv, undefined);
-      if (!compiler.key) {
-        rl.close();
-        console.error('Compiler key required for STT-only providers.');
-        process.exit(1);
+      const compilerChoice = await rl.question('Structuring key — 1) Gemini  2) OpenAI  3) Groq (free tier)  s) skip [1]: ');
+      if (compilerChoice.trim().toLowerCase() === 's') {
+        console.log('Skipped: your coding agent structures each draft (change later: saymd setup).');
+      } else {
+        const compilerId: SttProviderId =
+          compilerChoice.trim() === '2' ? 'openai' : compilerChoice.trim() === '3' ? 'groq' : 'gemini';
+        const compilerEnv = sttKeyEnvName(compilerId);
+        console.log(`Get a key: ${PROVIDER_URLS[compilerId]}`);
+        const compiler = await collectKey(rl, compilerEnv, undefined);
+        if (!compiler.key) {
+          console.log('No key: your coding agent structures each draft (change later: saymd setup).');
+        } else {
+          const compilerProvider = getProvider(compilerId);
+          process.stdout.write('Verifying structuring key… ');
+          await compilerProvider.verifyApiKey(compiler.key);
+          console.log('OK');
+          setConfigKey(config, compilerId, compiler.key);
+        }
       }
-      const compilerProvider = getProvider(compilerId);
-      process.stdout.write('Verifying compiler key… ');
-      await compilerProvider.verifyApiKey(compiler.key);
-      console.log('OK');
-      setConfigKey(config, compilerId, compiler.key);
     }
   }
 
@@ -333,6 +338,7 @@ export async function runConfigShow(): Promise<void> {
   const model = resolveSttModel(providerId, config.models);
   console.log(`provider:   ${config.provider ?? 'gemini (default)'}
 model:      ${model}${config.models?.[providerId] ? ' (config)' : ''}
+structure:  ${config.structure ?? 'auto (default)'}
 config:     ~/.saymd/config.json
 GROQ:       ${groq}
 GEMINI:     ${gemini}
@@ -343,6 +349,7 @@ OPENROUTER: ${openrouter}
 
 Change provider: saymd config set provider openai
 Change model:    saymd config set model <model-id>
+Structuring:     saymd config set structure <auto|llm|agent>
 Re-enter keys:   saymd setup`);
 }
 
@@ -378,6 +385,23 @@ export async function runConfigSet(key: string, value: string): Promise<void> {
     }
     return;
   }
-  console.error(`Unknown config key: ${key}. Supported: provider, model`);
+  if (key === 'structure') {
+    if (!isStructureMode(value)) {
+      console.error('Structure must be: auto (default), llm or agent');
+      process.exit(1);
+    }
+    if (value === 'auto') delete config.structure;
+    else config.structure = value;
+    await saveConfig(config);
+    console.log(
+      value === 'agent'
+        ? 'Structuring set to agent: saymd writes a draft and your coding agent turns it into the spec.'
+        : value === 'llm'
+          ? 'Structuring set to llm: your API key structures every spec.'
+          : 'Structuring set to auto: your API key when one is set, otherwise your coding agent.'
+    );
+    return;
+  }
+  console.error(`Unknown config key: ${key}. Supported: provider, model, structure`);
   process.exit(1);
 }

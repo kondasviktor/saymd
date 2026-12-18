@@ -1,8 +1,8 @@
 import { rm } from 'node:fs/promises';
 
 import {
-  compilerKeyEnvName,
   getProvider,
+  hasCompilerKey,
   isKnownModel,
   providerLabel,
   resolveCompilerApiKey,
@@ -70,24 +70,31 @@ export async function runDoctor(): Promise<number> {
     }
   }
 
-  try {
-    const keys = providerKeys(config);
-    const compilerProvider = resolveCompilerProvider(providerId, keys);
-    const compilerKey = resolveCompilerApiKey(compilerProvider, keys);
-    if (!compilerKey) {
-      const env = compilerKeyEnvName(compilerProvider);
-      console.log(`✗ ${env} not set (needed for prompt structuring) — run: saymd setup`);
+  const keys = providerKeys(config);
+  if (config.structure === 'agent') {
+    console.log('· Structuring: agent (saymd config) — saymd writes a draft and your coding agent structures it');
+  } else if (!hasCompilerKey(providerId, keys)) {
+    if (config.structure === 'llm') {
+      console.log('✗ Structuring: llm (saymd config) but no Gemini, OpenAI, Groq or OpenRouter key — run: saymd setup');
       ok = false;
-    } else if (compilerProvider === providerId && compilerKey === sttKey) {
-      console.log(`· Prompt compiler: ${compilerProvider} (same key as speech-to-text)`);
     } else {
-      const verifyProvider = getProvider(compilerProvider);
-      await verifyProvider.verifyApiKey(compilerKey);
-      console.log(`✓ Prompt compiler: ${compilerProvider} key valid`);
+      console.log('· Structuring: agent — no LLM key, so saymd writes a draft and your coding agent structures it');
+      console.log('  Add a Gemini, OpenAI, Groq or OpenRouter key for automatic structuring: saymd setup');
     }
-  } catch (err) {
-    console.log(`✗ Compiler key: ${(err as Error).message}`);
-    ok = false;
+  } else {
+    try {
+      const compilerProvider = resolveCompilerProvider(providerId, keys);
+      const compilerKey = resolveCompilerApiKey(compilerProvider, keys)!;
+      if (compilerProvider === providerId && compilerKey === sttKey) {
+        console.log(`· Prompt compiler: ${compilerProvider} (same key as speech-to-text)`);
+      } else {
+        await getProvider(compilerProvider).verifyApiKey(compilerKey);
+        console.log(`✓ Prompt compiler: ${compilerProvider} key valid`);
+      }
+    } catch (err) {
+      console.log(`✗ Compiler key: ${(err as Error).message}`);
+      ok = false;
+    }
   }
 
   if (ffmpegExists() && process.platform !== 'win32') {

@@ -14,6 +14,7 @@ import {
   polishStructuredSections,
   polishTaskSections,
   providerLabel,
+  renderDraft,
   renderSpec,
   resolveSttModel,
   type SttProviderId,
@@ -28,6 +29,7 @@ import {
   sttKeyEnvName,
 } from './config.js';
 import { resolveUserPath } from './paths.js';
+import { structureForRun, type ResolvedStructure } from './structure.js';
 import type { CliOptions, PathSummary, SaymdResult, SaymdSections, SplitTask } from './types.js';
 import {
   FREE_MAX_SECONDS,
@@ -60,8 +62,15 @@ export async function runPipeline(opts: CliOptions, cwd: string): Promise<SaymdR
     );
   }
 
+  // Who writes the spec. Decided (and Pro flags without an LLM key refused) before anything is recorded.
+  // --raw never structures, so it needs no LLM key.
+  const structure: ResolvedStructure | undefined = opts.raw
+    ? undefined
+    : structureForRun(opts, config.structure, providerId, providerKeys(config));
+
   const projectCfg = await import('./config.js').then((m) => m.loadProjectConfig(cwd));
-  const outLang = opts.outLang ?? projectCfg.out;
+  // A project's "out" (Pro) translates the LLM's spec; a draft is structured by the agent in the spoken language.
+  const outLang = opts.outLang ?? (structure === 'agent' ? undefined : projectCfg.out);
   const lang = opts.lang ?? projectCfg.in;
   const vocab = await loadVocab(cwd);
   const proLimits = await getProRecordingLimits();
@@ -160,6 +169,27 @@ export async function runPipeline(opts: CliOptions, cwd: string): Promise<SaymdR
       provider: providerId,
       sttModel: transcript.model,
     };
+
+    if (opts.raw) {
+      return { ...base, clean: rawText, language: lang ?? 'und', sections: {}, markdown: rawText.trim() + '\n' };
+    }
+
+    if (structure === 'agent') {
+      return {
+        ...base,
+        clean: rawText,
+        language: lang ?? 'und',
+        sections: {},
+        markdown: renderDraft({
+          raw: rawText,
+          template: opts.template,
+          language: lang && lang !== 'auto' ? lang : undefined,
+          stt: `${providerId}/${transcript.model}`,
+          created: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+        }),
+        draft: true,
+      };
+    }
 
     if (opts.split) {
       const pro = await requireProModule('split', 'splitTasks');

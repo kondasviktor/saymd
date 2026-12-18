@@ -7,6 +7,11 @@ function defaultModel(): string {
 }
 const USD_PER_MIN = 0.0052;
 
+/** DEEPGRAM_BASE_URL points it at a gateway or a local mock (tests). */
+function baseUrl(): string {
+  return (process.env.DEEPGRAM_BASE_URL?.trim() || 'https://api.deepgram.com/v1').replace(/\/$/, '');
+}
+
 function buildListenUrl(model: string, lang?: string): string {
   const params = new URLSearchParams({
     model,
@@ -15,7 +20,7 @@ function buildListenUrl(model: string, lang?: string): string {
   });
   if (lang && lang !== 'auto') params.set('language', lang);
   else params.set('detect_language', 'true');
-  return `https://api.deepgram.com/v1/listen?${params}`;
+  return `${baseUrl()}/listen?${params}`;
 }
 
 export const deepgramProvider: TranscriptionProvider = {
@@ -29,7 +34,7 @@ export const deepgramProvider: TranscriptionProvider = {
   modelEnvVar: 'DEEPGRAM_TRANSCRIBE_MODEL',
 
   async verifyApiKey(apiKey: string): Promise<void> {
-    const res = await fetch('https://api.deepgram.com/v1/projects', {
+    const res = await fetch(`${baseUrl()}/projects`, {
       headers: { Authorization: `Token ${apiKey}` },
     });
     if (!res.ok) {
