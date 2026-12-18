@@ -17,7 +17,8 @@
  *   prompt  language auto-detected, with the vocabulary prompt saymd would send (first terms of BUILTIN_VOCABULARY)
  *   lang    a language hint only, as with `saymd --lang hu` (see hint), no prompt
  *   hint    the vocabulary prompt plus a language hint, as with `saymd --lang hu`: from the file name prefix
- *           (hu-, mix-, noisy-mix- → hu; en- → en; anything else → auto)
+ *           (a two-letter code before the first dash: hu-feature → hu, de-noisy-bug → de;
+ *           mix- and noisy-mix- → hu for the first test set; anything else → auto)
  * --passes plain,hint picks passes; --no-prompt-pass = plain only. Needs ffmpeg (decodes to 16 kHz mono PCM)
  * and a built @saymd/core (npm run build).
  */
@@ -40,10 +41,12 @@ const passes = args.includes('--no-prompt-pass') ? ['plain'] : (opt('--passes') 
 
 /** Language hint from the file name, standing in for `saymd --lang`. */
 function hintFor(name) {
-  if (/^(?:noisy-)?(?:hu|mix)-/.test(name)) return 'hu';
-  if (/^(?:noisy-)?en-/.test(name)) return 'en';
-  return 'auto';
+  if (/^(?:noisy-)?mix-/.test(name)) return 'hu';
+  return /^([a-z]{2})-/.exec(name)?.[1] ?? 'auto';
 }
+
+/** Languages written without spaces: scored per character (CER) instead of per word. */
+const CHAR_SCORED = new Set(['ja', 'zh', 'ko', 'th']);
 if (!audioDir || !engineDir || !modelsDir) {
   console.error('Usage: node scripts/bench-local.mjs <audio-dir> --engine <dir> --models <dir> [--out report.md] [--no-prompt-pass]');
   process.exit(1);
@@ -75,19 +78,21 @@ function decodePcm(path) {
   return new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2);
 }
 
-/** Lowercase, strip punctuation, split: enough for a rough WER across Hungarian and English. */
-function words(text) {
-  return text
+/** Lowercase, strip punctuation, split into words (or characters for ja/zh/ko/th): a rough error rate. */
+function tokens(text, byChar) {
+  const clean = text
     .toLowerCase()
-    .normalize('NFC')
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-    .split(/\s+/)
-    .filter(Boolean);
+    .normalize('NFKC')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ');
+  return byChar ? [...clean.replace(/\s+/g, '')] : clean.split(/\s+/).filter(Boolean);
 }
 
-function wer(ref, hyp) {
-  const r = words(ref);
-  const h = words(hyp);
+/** Word error rate against input.ref, or character error rate for languages without spaces. */
+function wer(input, hyp) {
+  if (!input.ref) return undefined;
+  const byChar = CHAR_SCORED.has(hintFor(input.name));
+  const r = tokens(input.ref, byChar);
+  const h = tokens(hyp, byChar);
   const d = Array.from({ length: r.length + 1 }, (_, i) => [i, ...Array(h.length).fill(0)]);
   for (let j = 1; j <= h.length; j++) d[0][j] = j;
   for (let i = 1; i <= r.length; i++)
@@ -148,7 +153,7 @@ for (const model of models) {
       const result = await promise;
       const seconds = (performance.now() - t1) / 1000;
       const text = (result.result ?? '').trim();
-      rows.push({ file: input.name, audio: input.seconds, engine: `${model.replace(/^ggml-|\.bin$/g, '')} ${pass}`, seconds, language: result.language, text, wer: input.ref ? wer(input.ref, text) : undefined });
+      rows.push({ file: input.name, audio: input.seconds, engine: `${model.replace(/^ggml-|\.bin$/g, '')} ${pass}`, seconds, language: result.language, text, wer: wer(input, text) });
       console.error(`  ${pass} ${input.name}: ${seconds.toFixed(1)}s`);
     }
   }
@@ -157,7 +162,7 @@ for (const model of models) {
 
 for (const input of inputs) {
   const g = await groq(input.path);
-  if (g) rows.push({ file: input.name, audio: input.seconds, engine: 'groq whisper-large-v3-turbo', seconds: g.seconds, text: g.text, wer: input.ref ? wer(input.ref, g.text) : undefined });
+  if (g) rows.push({ file: input.name, audio: input.seconds, engine: 'groq whisper-large-v3-turbo', seconds: g.seconds, text: g.text, wer: wer(input, g.text) });
 }
 
 const pct = (x) => (x === undefined ? '' : `${(x * 100).toFixed(0)}%`);
@@ -186,7 +191,7 @@ ${loads.map((l) => `| ${l.model} | ${l.mb} MB | ${l.loadSeconds.toFixed(1)} s | 
 
 ## Summary
 
-RTF = transcription time ÷ audio length (lower is faster). WER over the files with a reference transcript.
+RTF = transcription time ÷ audio length (lower is faster). WER over the files with a reference transcript (CER, per character, for ja/zh/ko/th).
 
 | Engine | RTF | 60 s clip | Mean WER |
 | --- | --- | --- | --- |

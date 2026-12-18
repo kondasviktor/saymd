@@ -12,14 +12,13 @@ Machine: MacBook with Apple M5, 17 GB, macOS 27.2, Node 26.13. No Linux run yet 
 
 **English: decided.** Every model gets 2–4% WER on the English clips.
 
-**Default model for Hungarian and mixed speech: not decided.** The only test set available today is synthetic: ElevenLabs `eleven_multilingual_v2` voices reading Hungarian scripts. On it, every model does badly on Hungarian (best: `large-v3` with `--lang hu`, 50–56% WER), and the ranking is implausible: `whisper-small` beats turbo. That points to the synthetic Hungarian audio, not just the models. An attempt to cross-check one clip with ElevenLabs Scribe returned the TTS alignment unchanged (0 credits, identical timings), so it proves nothing. **Next step: run `scripts/bench-local.mjs` on 6–7 of Viktor's own recordings (2 HU, 2 EN, 2 mixed, 1 noisy) with `GROQ_API_KEY` set, so Groq turbo, the same model unquantized in the cloud, is the yardstick.**
+**Default model: `whisper-large-v3-turbo` q5_0 (574 MB), as the spec proposed.** On a 27-clip set in 9 languages (section 3), turbo with the language hint averages 2–10% error on DE, ES, FR, IT, PT, PL, JA and EN, and 13–29% on Hungarian. The Hungarian errors are mostly spacing and hyphenation ("sötétmódkapcsoló", "rá kattintani"), which the agent or LLM structuring step absorbs. `large-v3` q5_0 is a few points better on Hungarian (6–21%) at about twice the disk, memory and time. Offer it as an opt-in model, not the default.
 
-Proposed decision rule for that run, since speed already passes:
-- Turbo q5_0 (574 MB) stays the default if its Hungarian WER with `--lang hu` is within about 10 points of Groq's.
-- Otherwise, compare `large-v3` q5_0 (1.08 GB, about 4 s per minute). If it closes the gap, it becomes the default for non-English `--lang`, and turbo stays the default for English.
-- If neither closes the gap, local mode is "English first; for other languages add a key", and setup says so.
+**Why the first Hungarian results were so bad.** The first test set was made with ElevenLabs `eleven_multilingual_v2`. Its Hungarian is the problem, not Whisper's. The same scripts in the same voices (Levente, Vivianna), regenerated with `eleven_v4`, went from 52–169% to 13–15% error with turbo. Auto-detection also recovered: all three `eleven_v4` Hungarian clips were detected as `hu` (before: `sk`, `la`, `en`). The old clips are kept in the set as a stress test for hard-to-recognize speech.
 
-`whisper-small` is not a useful fallback: it is no faster where it matters and was the worst on mixed speech. Parakeet v3 is the fastest (0.7 s for 60 s) but has no language hint or prompt, and was the worst on noisy mixed speech.
+**Parakeet v3: not a default.** It is the fastest (under 1 s per minute) and good on clean European speech, but it does not support Japanese (142–147% error), fell apart on one noisy Spanish clip (102%), and has no language hint.
+
+**Still worth doing before release:** one run on 3–4 of Viktor's own recordings, with `GROQ_API_KEY` set as a cloud yardstick. Synthetic speech is cleaner than a real microphone, so treat these numbers as an upper bound.
 
 ## 1. Engine: `@fugood/whisper.node`
 
@@ -56,6 +55,53 @@ Licenses: Whisper weights are MIT. Parakeet TDT 0.6B v3 is CC-BY-4.0 from NVIDIA
 
 
 ## 3. Benchmark
+
+### 3a. Multilingual set (27 clips, 18 Dec)
+
+Stored outside the repo in `~/saymd-bench/audio`; `README.md` there lists every clip, voice and TTS model. Each clip is 15–26 s, a developer describing a feature or a bug, with library names (Next.js, Prisma, React Query, Supabase, Vitest, NextAuth…). The script text is the reference.
+- `eleven_v4`, new: DE, ES, FR, IT, PT, PL and JA (a feature and a bug each), plus three Hungarian clips with the first set's scripts and voices
+- noisy copies (brown noise plus 50 Hz hum) of `de-feature` and `es-feature`
+- the first set below (`eleven_multilingual_v2`, EN and HU), renamed `hu-mix-…` etc.
+
+Error rate per file: WER, but CER (per character) for Japanese. `lang` means the language hint was sent, as with `saymd --lang`.
+
+| File | turbo auto-detected | turbo plain | turbo lang | large-v3 plain | large-v3 lang | parakeet |
+|---|---|---|---|---|---|---|
+| de-bug | de | 0% | 0% | 0% | 0% | 0% |
+| de-feature | de | 4% | 4% | 2% | 2% | 2% |
+| de-noisy-feature | de | 2% | 2% | 2% | 2% | 2% |
+| en-feature | en | 3% | 3% | 3% | 3% | 3% |
+| en-plan | en | 4% | 4% | 1% | 1% | 4% |
+| es-bug | es | 0% | 0% | 0% | 0% | 0% |
+| es-feature | es | 2% | 2% | 2% | 2% | 3% |
+| es-noisy-feature | es | 2% | 2% | 2% | 2% | 102% |
+| fr-bug | fr | 2% | 2% | 0% | 0% | 0% |
+| fr-feature | fr | 2% | 2% | 2% | 2% | 5% |
+| it-bug | it | 2% | 2% | 4% | 4% | 4% |
+| it-feature | it | 2% | 2% | 2% | 2% | 6% |
+| pt-bug | pt | 0% | 0% | 0% | 0% | 4% |
+| pt-feature | pt | 9% | 9% | 6% | 6% | 6% |
+| pl-bug | pl | 0% | 0% | 0% | 0% | 0% |
+| pl-feature | pl | 9% | 9% | 9% | 9% | 9% |
+| ja-bug (CER) | ja | 2% | 2% | 2% | 2% | 147% |
+| ja-feature (CER) | ja | 10% | 10% | 12% | 12% | 142% |
+| hu-bug-v4 | hu | 13% | 13% | 13% | 13% | 15% |
+| hu-feature-v4 | hu | 15% | 15% | 6% | 6% | 11% |
+| hu-mix-nextjs-v4 | hu | 29% | 29% | 21% | 21% | 17% |
+| hu-bug (v2 audio) | en | 169% | 100% | 110% | 31% | 71% |
+| hu-feature (v2 audio) | sk | 93% | 63% | 78% | 80% | 67% |
+| hu-mix-nextjs (v2 audio) | sk | 71% | 52% | 81% | 48% | 79% |
+| hu-mix-stripe (v2 audio) | en | 85% | 79% | 98% | 51% | 87% |
+| hu-noisy-mix-nextjs (v2 audio) | sk | 75% | 56% | 79% | 54% | 90% |
+
+60 s clip: turbo 3.0 s, large-v3 4.0 s, Parakeet 0.9 s.
+
+Turbo on `hu-mix-nextjs-v4` with the hint: "A Next.js App Routerben csináljunk egy új API rútot, ami a Prisma klienccel lekéri a felhasználó előfizetéseit. A bemenetet ZOD-dal validáljuk, és ha nincs bejelentkezve, adjon vissza 401-et. A frontenden React Query-vel töltsük be, a Use Query hook-kal, és a T-agint kártyákba…" Library names survive, except "Tailwind" ("T-agint"). The repo check in agent structuring is meant to fix exactly that.
+
+Vocabulary prompt, re-tested on this set (turbo): mean 18% without it, 19% with it. Per file it moves by 2–4 points either way.
+
+### 3b. First set (7 clips, `eleven_multilingual_v2`)
+
 
 Test set: 7 clips, about 22–26 s each, plus a 60 s concatenation for timing. Generated with ElevenLabs `eleven_multilingual_v2`: Hungarian voices Levente and Vivianna, English voices Chris and Marina. The script text is the reference.
 - 2 English (feature, plan)
@@ -141,8 +187,9 @@ unzip -o ffmpeg.zip && xattr -d com.apple.quarantine ffmpeg 2>/dev/null
 
 ## 5. Spec corrections for PR 3 and PR 4
 
-- **`BUILTIN_VOCABULARY` as the Whisper prompt.** The first 40 terms are devices and cloud brands. As a prompt they did nothing for English (WER unchanged) and made Hungarian worse: Whisper drifts into English spelling. PR 3 should send no prompt by default, or only repo terms (package names), and only when the language is English. Measure again on real recordings.
-- **`language: 'auto'` is not safe for Hungarian.** Every model detected the Hungarian clips as Slovak, Latin or English at least once. In one case turbo then "translated" the clip into invented English (165% WER), and with a hint it once hallucinated a single "Köszönöm szépen!". Whisper also detects one language per 30 s window, so on the 60 s HU→EN clip the Hungarian part came out as `[FOREIGN]` or as transliteration. PR 3 should pass `--lang` / project `in` when set, and treat it as strongly recommended for non-English speakers (setup could ask once).
+- **`BUILTIN_VOCABULARY` as the Whisper prompt.** The first 40 terms are devices and cloud brands. On the multilingual set the prompt changes nothing on average (18% vs 19%). PR 3 can skip it, or send only repo terms such as package names. It is not worth the complexity until real recordings show a gain.
+- **Language hint.** On clean `eleven_v4` audio auto-detection was right for all 9 languages. On the harder `eleven_multilingual_v2` Hungarian it failed (`sk`, `la`, `en`), and turbo then invented English text (169%) or hallucinated "Köszönöm szépen!". Whisper also detects one language per 30 s window, so on the 60 s HU→EN clip the Hungarian part came out as `[FOREIGN]`. PR 3 should pass `--lang` / project `in` when set, and setup can ask non-English speakers once. That is cheap insurance, not a hard requirement.
+- **Hallucination guard.** Treat a transcript that is much shorter than the audio, or that repeats one sentence, as a failure and say so, instead of writing a draft.
 - **Speed is not the constraint.** Turbo runs at an RTF of about 0.05 with Metal (60 s → about 3 s, against the spec's 20 s limit), and model load takes 0.5 s. The question is only quality.
 - **The spec's ~600 MB figure** fits turbo q5_0 (574 MB). `large-v3` q5_0 is 1.08 GB.
 
@@ -157,4 +204,4 @@ cd ~/Projects/saymd/cli && npm run build
 GROQ_API_KEY=… node scripts/bench-local.mjs <audio-dir> --engine ~/saymd-bench --models ~/saymd-bench/models --out bench.md
 ```
 
-A `<name>.txt` next to each audio file is its reference transcript (used for WER). Name files `hu-…`, `en-…` or `mix-…` so the `lang` and `hint` passes know the language.
+A `<name>.txt` next to each audio file is its reference transcript (used for WER, or CER for ja/zh/ko/th). Start each file name with a two-letter language code (`hu-…`, `de-noisy-…`) so the `lang` and `hint` passes know the language.
