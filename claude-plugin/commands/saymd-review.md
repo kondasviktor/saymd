@@ -5,6 +5,10 @@ description: Review .ai/prompt.md for gaps before implementation (Pro)
 
 # /saymd-review
 
+**Version:** this plugin is written for saymd 1.1.0. Check with `saymd --version`; if it prints another version, tell the user and ask before going on.
+
+**Who writes the result:** this command needs a Gemini, OpenAI, Groq or OpenRouter key. saymd sends the text it works on (the transcript, and for some commands the existing spec or a map of the repo's file, package and schema names) to that provider, and that provider's model writes the result, not Claude.
+
 1. Run (Pro):
 
 ```bash

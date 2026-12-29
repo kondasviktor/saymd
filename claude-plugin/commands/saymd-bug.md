@@ -5,7 +5,11 @@ description: Record a bug-report voice prompt into .ai/prompt.md (--template bug
 
 # /saymd-bug
 
-Before the first recording: the first local run sets up on-device speech once and can take several minutes, so give that first `saymd` command a 10-minute timeout.
+**Version:** this plugin is written for saymd 1.1.0. Check with `saymd --version`; if it prints another version, tell the user and ask before going on.
+
+**First-run download:** with no speech-to-text key, saymd 1.1.0 transcribes on this machine, and its first run downloads the speech engine @fugood/whisper.node 1.2.0-rc.3 (about 18 MB) and the speech model whisper-large-v3-turbo (file ggml-large-v3-turbo-q5_0.bin, revision 5359861c739e, about 574 MB). With or without a key, it also downloads ffmpeg 9.1 if the machine has no ffmpeg. Each is downloaded once. `saymd doctor --json` shows what is already there. If something is missing, tell the user what will be downloaded and get their OK before the first recording, then give that command a 10-minute timeout.
+
+**Who writes the spec:** with a Gemini, OpenAI, Groq or OpenRouter key set, saymd sends the transcript to that provider and that provider's model writes the spec, not Claude. With no such key, saymd writes a draft and Claude writes the spec from it.
 
 1. Run:
 

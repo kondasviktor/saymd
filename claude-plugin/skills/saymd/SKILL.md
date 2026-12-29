@@ -7,8 +7,14 @@ description: Voice inbox for the repo. Turn spoken ideas, audio files or Telegra
 
 Voice note → structured Markdown spec or ordered task files in this repo → implement them here.
 
-Run the local Free MIT CLI (`saymd`, on the user's machine). With no API key the CLI transcribes on this machine, and the audio never leaves it. With a key, audio goes only to the speech-to-text provider the user configured (**BYOK**; Groq has a free tier with no card). Never transcribe audio inside the agent: the CLI transcribes. With no LLM key the CLI writes a draft and you structure that text (step 5).
+Run the local Free MIT CLI (`saymd`, on the user's machine). With no API key the CLI transcribes on this machine, and the audio never leaves it. With a speech-to-text key, audio goes to the provider the user configured (**BYOK**; Groq has a free tier with no card). Never transcribe audio inside the agent: the CLI transcribes. With no LLM key the CLI writes a draft and you structure that text (step 5).
 
+## What saymd runs, downloads and sends
+
+- **Version:** this plugin is written for saymd 1.1.0. Check with `saymd --version`; if it prints another version, tell the user and ask before going on.
+- **First-run download:** with no speech-to-text key, saymd 1.1.0 transcribes on this machine, and its first run downloads the speech engine @fugood/whisper.node 1.2.0-rc.3 (about 18 MB) and the speech model whisper-large-v3-turbo (file ggml-large-v3-turbo-q5_0.bin, revision 5359861c739e, about 574 MB). With or without a key, it also downloads ffmpeg 9.1 if the machine has no ffmpeg. Each is downloaded once. `saymd doctor --json` shows what is already there. If something is missing, tell the user what will be downloaded and get their OK before the first recording, then give that command a 10-minute timeout.
+- **Who writes the spec:** with a Gemini, OpenAI, Groq or OpenRouter key set, saymd sends the transcript to that provider and that provider's model writes the spec, not Claude. With no such key, saymd writes a draft and Claude writes the spec from it.
+- **Pro commands** (split, continue, review, out) always use the provider's model. Voice notes from Telegram are written into specs by the saymd service.
 
 ## When to use
 
@@ -21,7 +27,7 @@ Run the local Free MIT CLI (`saymd`, on the user's machine). With no API key the
 ## Native loop (required)
 
 1. **Ensure the CLI**: If the `saymd` command isn't available, tell the user this plugin needs the saymd command-line tool on their machine and stop. Once it is available, `saymd setup` and `saymd doctor` configure it; then retry.
-2. **First run**: the first local run sets up on-device speech once and can take several minutes, so give that first `saymd` command a 10-minute timeout.
+2. **Check the version and the first-run download** as described under "What saymd runs, downloads and sends".
 3. **Get the voice work into the repo**:
    - record or use a file: `saymd -o .ai/prompt.md` (mic, Enter to stop) or `--file idea.m4a`;
    - Pro, long memo: `saymd --split --ground --file walk.m4a` writes `.ai/tasks/01-….md`, `02-….md` … plus `.ai/tasks/README.md` with the run order;
