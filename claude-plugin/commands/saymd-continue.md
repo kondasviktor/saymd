@@ -7,14 +7,14 @@ description: Merge new speech into an existing .ai/prompt.md (Pro)
 
 **Version:** this plugin is written for saymd 1.1.0. Check with `saymd --version`; if it prints another version, tell the user and ask before going on.
 
-**First-run download:** with no speech-to-text key, saymd 1.1.0 transcribes on this machine, and its first run downloads the speech engine @fugood/whisper.node 1.2.0-rc.3 (about 18 MB) and the speech model whisper-large-v3-turbo (file ggml-large-v3-turbo-q5_0.bin, revision 5359861c739e, about 574 MB). With or without a key, it also downloads ffmpeg 9.1 if the machine has no ffmpeg. Each is downloaded once. `saymd doctor --json` shows what is already there. If something is missing, tell the user what will be downloaded and get their OK before the first recording, then give that command a 10-minute timeout.
+**Needs a speech-to-text key and ffmpeg:** before the first recording, run `saymd doctor --json`. If `stt.provider` is `local` or `stt.keySet` is false, stop and tell the user this plugin needs their own Groq, Gemini, OpenAI, Deepgram, ElevenLabs or OpenRouter key, which they add by running `saymd setup` in their own terminal and picking a provider; never ask for the key in this chat. If `ffmpeg.source` is `missing`, stop and tell the user saymd needs ffmpeg on their machine. Always keep `SAYMD_NO_DOWNLOAD=1` in front of the recording commands: it makes saymd stop with a message rather than download anything. If that happens, relay the message and don't work around it.
 
 **Who writes the result:** this command needs a Gemini, OpenAI, Groq or OpenRouter key. saymd sends the text it works on (the transcript, and for some commands the existing spec or a map of the repo's file, package and schema names) to that provider, and that provider's model writes the result, not Claude.
 
 1. Run (Pro):
 
 ```bash
-saymd --continue .ai/prompt.md
+SAYMD_NO_DOWNLOAD=1 saymd --continue .ai/prompt.md
 ```
 
 2. If the CLI prints a Pro paywall, relay the CLI's message to the user; it includes the pricing link.
