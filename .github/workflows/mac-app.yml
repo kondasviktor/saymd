@@ -1,3 +1,4 @@
+# Tests and builds the Mac app on the mac/ branches only. An empty commit does not start it (see paths).
 name: Mac app
 on:
   push:
