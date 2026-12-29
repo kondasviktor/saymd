@@ -19,4 +19,4 @@ saymd --review .ai/prompt.md
 
 3. Apply review findings: either update the markdown with the user, or ask to re-record with `/saymd-continue`.
 
-If saymd says the flag needs an LLM key, relay that: Pro commands need an LLM key for now (no draft mode yet), and `saymd setup` adds one.
+If saymd says it needs an LLM key, relay that and stop; the user adds the key themselves.
