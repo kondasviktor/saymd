@@ -43,8 +43,10 @@ export async function launch(opts: { app?: object; config?: object; env?: Record
     const s = await stat(file);
     await writeFile(`${file}.verified`, JSON.stringify({ sha256: m.sha256, bytes: s.size, mtimeMs: s.mtimeMs }));
   }
+  // Chromium's fake microphone beeps. For silence it plays a file instead (on a Mac its sandbox can't read one,
+  // which gives silence too).
   const mic = join(home, 'mic.wav');
-  await writeFile(mic, wavFile([opts.silent ? Buffer.alloc(32_000 * 3) : tone(5)]));
+  if (opts.silent) await writeFile(mic, wavFile([Buffer.alloc(32_000 * 3)]));
 
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !/_API_KEY$|_BASE_URL$/.test(k)) env[k] = v;
@@ -55,7 +57,7 @@ export async function launch(opts: { app?: object; config?: object; env?: Record
       ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
       `--user-data-dir=${join(home, 'electron')}`,
       '--use-fake-device-for-media-stream',
-      `--use-file-for-fake-audio-capture=${mic}`,
+      ...(opts.silent ? [`--use-file-for-fake-audio-capture=${mic}`] : []),
     ],
     env: {
       ...env,

@@ -87,6 +87,17 @@ try {
     const hu = await speak('Tünde', 'Adj hozzá egy sötét mód kapcsolót a beállítások oldalhoz, és jegyezd meg a választást.', 'hu.aiff', /sötét/i);
     assert.equal(hu.language, 'hu');
   }
+  // The recorder shows over another app without taking the keyboard from it.
+  const front = () => JSON.parse(execFileSync(join(appPath, 'Contents/Resources/saymd-helper'), ['frontmost'], { encoding: 'utf8' })).name;
+  execFileSync('/usr/bin/open', ['-a', 'TextEdit']);
+  for (let i = 0; i < 40 && front() !== 'TextEdit'; i++) await new Promise((r) => setTimeout(r, 500));
+  assert.equal(front(), 'TextEdit');
+  await window.evaluate(() => window.saymd.call('processFile', '/nope.txt'));
+  await new Promise((r) => setTimeout(r, 1500));
+  assert.equal((await state()).hud.phase, 'error');
+  assert.equal(front(), 'TextEdit', 'the recorder took focus');
+  console.log('focus stays in the other app: ok');
+
   const file = readFileSync(join(repo, '.ai/prompt.md'), 'utf8');
   assert.match(file, /^---\nsaymd: draft/);
   await shot('mac-result');
