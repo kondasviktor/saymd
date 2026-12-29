@@ -1,0 +1,46 @@
+{
+  "name": "@saymd/desktop",
+  "productName": "saymd",
+  "version": "0.1.0",
+  "private": true,
+  "description": "saymd for Mac: speak, get a Markdown spec in your repo, your clipboard and the app you are in.",
+  "license": "MIT",
+  "author": "Viktor Kondás",
+  "homepage": "https://saymd.app",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --import tsx --test test/unit/*.test.ts",
+    "test:e2e": "npm run build && node --import tsx --test --test-concurrency=1 test/e2e/*.test.ts",
+    "helper": "bash scripts/build-helper.sh",
+    "dist": "npm run build && npm run helper && electron-builder --mac --arm64 --publish never"
+  },
+  "dependencies": {
+    "@fugood/whisper.node": "1.2.0-rc.3"
+  },
+  "optionalDependencies": {
+    "@fugood/node-whisper-darwin-arm64": "1.2.0-rc.3",
+    "@fugood/node-whisper-linux-x64": "1.2.0-rc.3"
+  },
+  "devDependencies": {
+    "@google/genai": "^2.31.0",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.0.0",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "^0.28.2",
+    "playwright": "1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "zod": "^4.6.7"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

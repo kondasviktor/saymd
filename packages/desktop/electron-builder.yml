@@ -1,0 +1,46 @@
+appId: app.saymd.mac
+productName: saymd
+copyright: MIT License, Viktor Kondás
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - package.json
+  - "!**/*.map"
+  - "!node_modules/@fugood/node-whisper-linux-x64/**"
+asarUnpack:
+  - node_modules/@fugood/**
+electronLanguages: [en]
+extraResources:
+  - from: native/saymd-helper
+    to: saymd-helper
+electronFuses:
+  # Other software can't use the app's microphone and Accessibility permissions by running code through it.
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+mac:
+  category: public.app-category.developer-tools
+  icon: build/icon.png
+  target:
+    - target: dmg
+      arch: arm64
+  minimumSystemVersion: "13.0"
+  # Test builds are signed ad hoc. A Developer ID, the hardened runtime and notarization replace this for 1.0.
+  identity: "-"
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  binaries:
+    - Contents/Resources/saymd-helper
+  extendInfo:
+    LSUIElement: true
+    NSMicrophoneUsageDescription: saymd listens only while you record, and turns what you say into text.
+    NSDocumentsFolderUsageDescription: saymd saves specs in the repo you choose.
+    NSDesktopFolderUsageDescription: saymd saves specs in the repo you choose.
+    NSDownloadsFolderUsageDescription: saymd saves specs in the repo you choose.
+dmg:
+  artifactName: saymd-mac-arm64.dmg
+  title: saymd

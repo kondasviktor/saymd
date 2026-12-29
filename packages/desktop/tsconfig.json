@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@saymd/core": ["../core/src/index.ts"],
+      "@google/genai": ["./node_modules/@google/genai"],
+      "zod": ["./node_modules/zod"]
+    }
+  },
+  "include": ["src/**/*", "test/**/*"]
+}

@@ -1,0 +1,49 @@
+name: Mac app
+on:
+  push:
+    branches: ["mac/**"]
+    paths: ["packages/desktop/**", "packages/core/src/**", "packages/cli/src/**", ".github/workflows/mac-app.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: mac-app-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: packages/desktop
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run helper
+      - name: App tests with a fake microphone
+        run: npm run test:e2e
+      - name: Build the .dmg
+        run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Check the signature
+        run: codesign --verify --deep --strict --verbose=2 release/mac-arm64/saymd.app && ls -lh release/*.dmg
+      - name: Try the finished app with real Whisper
+        run: node test/packaged.mjs release/mac-arm64/saymd.app
+        env:
+          SAYMD_SHOTS: ${{ github.workspace }}/shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: saymd-mac-arm64
+          path: |
+            packages/desktop/release/*.dmg
+            shots/*.png
+          if-no-files-found: warn
+          retention-days: 30
