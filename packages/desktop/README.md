@@ -24,4 +24,4 @@ npm run dist     # Mac only: release/saymd-mac-arm64.dmg
 node test/packaged.mjs release/mac-arm64/saymd.app   # real download and real Whisper
 ```
 
-GitHub Actions builds and tests every push to a `mac/` branch and attaches the `.dmg` to the run.
+GitHub Actions builds and tests every push to a `mac/` branch that changes the app, and attaches the `.dmg` to the run.
