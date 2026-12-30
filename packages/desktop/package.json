@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node --import tsx --test test/unit/*.test.ts",
-    "test:e2e": "npm run build && node --import tsx --test --test-concurrency=1 test/e2e/*.test.ts",
+    "test:e2e": "npm run build && node --import tsx --test --test-concurrency=1 --test-force-exit test/e2e/*.test.ts",
     "helper": "bash scripts/build-helper.sh",
     "dist": "npm run build && npm run helper && electron-builder --mac --arm64 --publish never"
   },

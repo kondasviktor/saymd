@@ -5,18 +5,21 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { wavFile } from '../../src/main/wav.js';
-import { launch, record, shot, tone, type Harness } from './harness.js';
+import { describe, launch, record, shot, tone, within, type Harness } from './harness.js';
 
 async function withApp(opts: Parameters<typeof launch>[0], run: (h: Harness) => Promise<void>): Promise<void> {
   const h = await launch(opts);
   try {
-    await run(h);
+    await within(100_000, 'the test', run(h));
+  } catch (err) {
+    console.log(await describe(h));
+    throw err;
   } finally {
     await h.close();
   }
 }
 
-const clipboard = (h: Harness) => h.app.evaluate(({ clipboard: c }) => c.readText());
+const clipboard = (h: Harness) => within(10_000, 'clipboard', h.app.evaluate(({ clipboard: c }) => c.readText()));
 
 test('first run: from welcome to a first result', async () => {
   await withApp({}, async ({ window, hud, home }) => {

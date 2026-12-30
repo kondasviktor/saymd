@@ -26,6 +26,23 @@ export function tone(seconds: number): Buffer {
   return pcm;
 }
 
+/** Give up on a call that may never answer, such as one to a blocked app. */
+export function within<T>(ms: number, what: string, p: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout;
+  const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error(`no answer after ${ms / 1000} s: ${what}`)), ms)));
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
+
+/** One line on what the app showed when a test failed, for the CI summary. */
+export async function describe(h: Harness): Promise<string> {
+  const ask = async (what: string, p: Promise<unknown>) => `${what}=${await within(5000, what, p).then((v) => JSON.stringify(v), (e: Error) => e.message.split('\n')[0])}`;
+  const state = h.window.evaluate(async () => {
+    const s = (await (window as never as { saymd: { call: (n: string) => Promise<Record<string, unknown>> } }).saymd.call('getState')) as { hud: unknown; microphone: string; ready: unknown };
+    return { hud: s.hud, microphone: s.microphone, ready: s.ready };
+  });
+  return `APP: ${await ask('state', state)} ${await ask('recorder', h.hud.evaluate(() => document.body.innerText.slice(0, 200)))} ${await ask('main', h.app.evaluate(({ app: a }) => a.isReady()))}`;
+}
+
 /** Start the built app with its own home folder, a fake microphone, and (by default) an "installed" mock model. */
 export async function launch(opts: { app?: object; config?: object; env?: Record<string, string>; model?: boolean; text?: string; silent?: boolean; home?: string } = {}): Promise<Harness> {
   const home = opts.home ?? (await mkdtemp(join(tmpdir(), 'saymd-home-')));
@@ -85,8 +102,9 @@ export async function launch(opts: { app?: object; config?: object; env?: Record
     window,
     hud,
     close: async () => {
-      await app.evaluate(({ app: a }) => a.exit(0)).catch(() => undefined);
-      await app.close().catch(() => undefined);
+      const child = app.process();
+      await within(5000, 'exit', app.evaluate(({ app: a }) => a.exit(0))).catch(() => undefined);
+      await within(5000, 'close', app.close()).catch(() => child.kill('SIGKILL'));
       await rm(home, { recursive: true, force: true }).catch(() => undefined);
     },
   };

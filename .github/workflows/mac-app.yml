@@ -28,7 +28,8 @@ jobs:
       - run: npm run test:unit
       - run: npm run helper
       - name: App tests with a fake microphone
-        run: scripts/ci.sh "App tests" "^(not ok|ok|# (pass|fail))|^(✔|✖|ℹ (pass|fail))|waiting for" npm run test:e2e
+        timeout-minutes: 12
+        run: scripts/ci.sh "App tests" "^(not ok|ok|# (pass|fail))|^(✔|✖|ℹ (pass|fail))|waiting for|APP: |no answer after" npm run test:e2e
       - name: Build the .dmg
         if: success() || failure()
         id: dmg
