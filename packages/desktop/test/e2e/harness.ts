@@ -40,7 +40,7 @@ export async function describe(h: Harness): Promise<string> {
     const s = (await (window as never as { saymd: { call: (n: string) => Promise<Record<string, unknown>> } }).saymd.call('getState')) as { hud: unknown; microphone: string; ready: unknown };
     return { hud: s.hud, microphone: s.microphone, ready: s.ready };
   });
-  return `APP: ${await ask('state', state)} ${await ask('recorder', h.hud.evaluate(() => document.body.innerText.slice(0, 200)))} ${await ask('main', h.app.evaluate(({ app: a }) => a.isReady()))}`;
+  return `APP state ${await ask('state', state)} ${await ask('recorder', h.hud.evaluate(() => document.body.innerText.slice(0, 200)))} ${await ask('main', h.app.evaluate(({ app: a }) => a.isReady()))}`;
 }
 
 /** Start the built app with its own home folder, a fake microphone, and (by default) an "installed" mock model. */
