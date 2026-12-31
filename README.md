@@ -4,10 +4,11 @@
 
 Talk it through on a walk; find the spec in your repo. The Free MIT CLI turns microphone speech or audio files into structured Markdown specs. **No API key needed:** it transcribes on your machine and your coding agent writes the spec. Add your own key (**BYOK**) any time for the best accuracy and automatic structuring. Pro splits a long memo into ordered task files grounded in your repo and serves them to agents over MCP; Pro Cloud adds a Telegram voice inbox with no API key.
 
-**Works with:** Cursor · Claude Code · Codex · Grok Build · GitHub Copilot · Antigravity CLI · OpenCode (and any agent that can `@` a Markdown file).
+**Works with:** Cursor · Claude Code · Codex · Grok Build · Grok Bot · GitHub Copilot · Antigravity CLI · OpenCode (and any agent that can `@` a Markdown file).
 
 [![Codex / ChatGPT plugin](https://img.shields.io/badge/Codex%20%2F%20ChatGPT-Plugin%20Directory-412991?style=flat-square)](https://chatgpt.com/plugins/plugins_6aa7de5bf4f48191b8eb88fcf33e2f24)
 [![Grok Build plugin](https://img.shields.io/badge/Grok%20Build-Plugin-111111?style=flat-square)](https://github.com/kondasviktor/saymd)
+[![Grok Bot directory](https://img.shields.io/badge/Grok%20Bot-Community%20Directory-111111?style=flat-square)](https://grok-bot.directory/apps/saymd)
 [![Antigravity CLI plugin](https://img.shields.io/badge/Antigravity%20CLI-Plugin-1a73e8?style=flat-square)](https://github.com/kondasviktor/saymd)
 
 Pro (`--split`, `--ground`, `saymd mcp`, `--continue`, `--review`, `--out`, vocab, longer recordings) is a **separate proprietary package**. It is not in this repository. Removing a check in this CLI does not unlock Pro.
@@ -60,6 +61,7 @@ This repo is the plugin package (shared skill + slash commands). The Free CLI st
 | **Claude Code** | `claude plugin marketplace add kondasviktor/saymd` then install **saymd**. The Claude plugin directory gets the `claude-plugin/` folder (Markdown and JSON only, runs an installed `saymd`), built by `node scripts/build-claude-plugin.js`. |
 | **Codex** | Listed in the [OpenAI Plugins Directory](https://chatgpt.com/plugins/plugins_6aa7de5bf4f48191b8eb88fcf33e2f24) (ChatGPT + Codex). Manifest: `.codex-plugin/plugin.json` |
 | **Grok Build** | DIY: `grok plugin marketplace add kondasviktor/saymd` then install **saymd**. Official catalog PR pending ([xai-org/plugin-marketplace](https://github.com/xai-org/plugin-marketplace)). Manifest: `.grok-plugin/plugin.json` |
+| **Grok Bot** | Open the [Grok Bot Directory listing](https://grok-bot.directory/apps/saymd) and choose **Add to Grok Bot** (community app; adds the saymd skill). |
 | **Antigravity CLI** (`agy`) | `agy plugin install https://github.com/kondasviktor/saymd` (root `plugin.json` + `skills/`). |
 
 Slash commands: `/saymd`, `/saymd-feature`, `/saymd-bug`, `/saymd-plan`, `/saymd-split` (Pro), `/saymd-inbox` (Pro Cloud), `/saymd-continue`, `/saymd-review`, `/saymd-out`.
