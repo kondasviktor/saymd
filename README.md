@@ -7,7 +7,7 @@ Talk it through on a walk; find the spec in your repo. The Free MIT CLI turns mi
 **Works with:** Cursor · Claude Code · Codex · Grok Build · Grok Bot · GitHub Copilot · Antigravity CLI · OpenCode (and any agent that can `@` a Markdown file).
 
 [![Codex / ChatGPT plugin](https://img.shields.io/badge/Codex%20%2F%20ChatGPT-Plugin%20Directory-412991?style=flat-square)](https://chatgpt.com/plugins/plugins_6aa7de5bf4f48191b8eb88fcf33e2f24)
-[![Grok Build plugin](https://img.shields.io/badge/Grok%20Build-Plugin-111111?style=flat-square)](https://github.com/kondasviktor/saymd)
+[![Grok Build plugin](https://img.shields.io/badge/Grok%20Build-Community%20Directory-111111?style=flat-square)](https://grok-build.directory/plugins/saymd)
 [![Grok Bot directory](https://img.shields.io/badge/Grok%20Bot-Community%20Directory-111111?style=flat-square)](https://grok-bot.directory/apps/saymd)
 [![Antigravity CLI plugin](https://img.shields.io/badge/Antigravity%20CLI-Plugin-1a73e8?style=flat-square)](https://github.com/kondasviktor/saymd)
 
@@ -60,7 +60,7 @@ This repo is the plugin package (shared skill + slash commands). The Free CLI st
 | **Cursor** | Clone or add this repo as a plugin; local: symlink into `~/.cursor/plugins/local/saymd`. Manifest: `.cursor-plugin/plugin.json` |
 | **Claude Code** | `claude plugin marketplace add kondasviktor/saymd` then install **saymd**. The Claude plugin directory gets the `claude-plugin/` folder (Markdown and JSON only, runs an installed `saymd`), built by `node scripts/build-claude-plugin.js`. |
 | **Codex** | Listed in the [OpenAI Plugins Directory](https://chatgpt.com/plugins/plugins_6aa7de5bf4f48191b8eb88fcf33e2f24) (ChatGPT + Codex). Manifest: `.codex-plugin/plugin.json` |
-| **Grok Build** | DIY: `grok plugin marketplace add kondasviktor/saymd` then install **saymd**. Official catalog PR pending ([xai-org/plugin-marketplace](https://github.com/xai-org/plugin-marketplace)). Manifest: `.grok-plugin/plugin.json` |
+| **Grok Build** | [Community directory listing](https://grok-build.directory/plugins/saymd), or from GitHub: `grok plugin marketplace add kondasviktor/saymd` then install **saymd**. Official catalog PR pending ([xai-org/plugin-marketplace](https://github.com/xai-org/plugin-marketplace)). Manifest: `.grok-plugin/plugin.json` |
 | **Grok Bot** | Open the [Grok Bot Directory listing](https://grok-bot.directory/apps/saymd) and choose **Add to Grok Bot** (community app; adds the saymd skill). |
 | **Antigravity CLI** (`agy`) | `agy plugin install https://github.com/kondasviktor/saymd` (root `plugin.json` + `skills/`). |
 
